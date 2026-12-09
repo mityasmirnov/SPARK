@@ -95,7 +95,7 @@ Each module docstring names the cowrd source it was ported from. "Port" means th
 ### 3.2 Processing
 | module | does | ported from | status |
 |---|---|---|---|
-| `detection` | detected x of n per sample's mix, plex and cohort; tiers d30 / d50 / d70 (every tier passed) | OUTPUT_SPEC 2.6; `clin_prot_rule_fit.py` | **done** (tests) |
+| `detection` | detected x of n per sample's mix, plex and cohort; detection tiers: detected in ≥ 30 %, ≥ 50 % and ≥ 70 % of the fit's samples (every tier passed is listed) | OUTPUT_SPEC 2.6; `clin_prot_rule_fit.py` | **done** (tests) |
 | `absence` | MNAR class + readable reason (details below); batch-mate absence score (≥ 80 % of ≥ 8 non-family mates detect it; detection surprise) | `mnar_rules_v2.py` (R1, R4), `mnar_v13.py`, `rule_absence.py` `person_gene`, `Scripts/ml_harness/detect_mnar.py` (cohort MNAR diagnostics) | **MNAR class done** (tests) |
 | `normalise` | batch correction by config (section 2.1: `mix_median_z` default, `bridge_rowshift`, `pooled_reference`, `none`); bridge ratio; bridge-anchored input (shrunken anchor); one-bridge-per-fit selection; projection of new samples onto a frozen fit | `protrider_project.py` (`centre_by_mix`, projection), `rule_callers.py` `anchor` = `pipelines/outliers/bridge_anchor_protrider.py`, `clin_prot_rule_fit.py` | planned |
 | `absq` | molar ppm; copies per cell (proteomic ruler); MS1 iBAQ split to channels; normalised back-transform (section 4) | `protein_ibaq_ppm.py`, the builder's `__absolute` (relabelled), OUTPUT_SPEC 3.3 / 3.3b | planned |
@@ -103,7 +103,7 @@ Each module docstring names the cowrd source it was ported from. "Port" means th
 MNAR = an aberrant **missing value** (owner redefinition 2026-12-09; analysis A-2026-12-09-28, running):
 - **primary flag, missing value:** the protein has no value in this sample although most of the other samples of the same TMT mix (at least 3) and most of the cohort quantify it. The reason is given in words, e.g. "missing only in this sample; quantified in 9/9 mix-mates and 97 % of the cohort". The motivating case is a known patient whose mutation removes the protein, which has no value in one channel of its mix. The exact shares are chosen by nested person-grouped CV on solved cases.
 - **secondary flag, near-absent:** the intensity is at least 4 times below the median of the same protein in the other samples of the same mix (at least 3 detecting). It is kept only if it adds causal cases beyond the missing-value flag at an acceptable false-flag rate.
-- **Fit dependence:** every flag records the matrix / fit it refers to (served matrix; detection-filtered fits d30 / d50 / d70; per-batch analyses), and whether the raw search still identifies the protein in that sample's mix.
+- **Fit dependence:** every flag records the matrix / fit it refers to (served matrix; fits restricted to proteins detected in ≥ 30 / 50 / 70 % of samples; per-batch analyses), and whether the raw search still identifies the protein in that sample's mix.
 
 Earlier comparison of the near-absent reference (297 solved causal pairs; person-grouped CIs):
 
@@ -133,7 +133,7 @@ The cohort reference mostly flags proteins that are low in a whole mix, i.e. the
 The `complexes` module covers:
 - **Sources:** CORUM, Complex Portal and MitoCarta memberships from a frozen, versioned registry. An empty complex map fails closed.
 - **Score:** signed mean member z (≥ 2 quantified members and ≥ half of the annotated ones), standardised per complex across samples.
-- **Nulls:** scaled-t null by member-count stratum; BH within the sample; call = padj < 0.1 and |z| ≥ 2.
+- **Nulls:** scaled-t null by member-count stratum; BH within the sample; call = BY padj < 0.1 (genome-wide call rule, no |z| cut; owner 2026-12-09).
 - **Extra scores:** AlteredPQR (co-complex log-ratio, modified z) and Complexome scores.
 - **Per-gene evidence:** leave-partner-out / conditional z, which separates a protein's own loss from the drop it shares with its complex; complex z stability over refits.
 - **Families:** Complex I with its assembly factors, CIII, CIV, CV, mitoribosome small / large, and others. These are the "assembly classes": no separate assembly-class method exists in cowrd.
@@ -326,20 +326,20 @@ Status codes:
 | input | 18-plex, external label-free sets, other labs' data | QC-only / excluded | no | owner: out of scope (2026-12-07 / 12-09); the readers can still load them |
 | ids | FASTA-header Ensembl keying; gene_key / HGNC harmonisation | served | yes (`idmap`, `harmonise`) | owner: full harmonisation |
 | ids | peptide → genome coordinates | lib | later (with position-resolved peptides) | needs the transcript model |
-| filter | detection tiers d30 / d50 / d70 | served | yes (`detection`) | fit catalogue |
+| filter | detection tiers (proteins detected in ≥ 30 / 50 / 70 % of samples) | served | yes (`detection`) | fit catalogue |
 | filter | imputation (QRILC, Perseus, MinProb, kNN, SVD, missForest) | negative | no | inflates calls, costs recall; never impute the caller input |
 | norm | mix-median centring of z | served | yes (`normalise`) | served convention |
 | norm | bridge-anchored input (shrunken anchor) | adopted, then superseded by fit design | yes, as an option | fit-catalogue member |
 | norm | one rotating bridge per fit; leave-own-line-out scoring of the bridge line | served | yes | owner rule 2026-12-01 |
 | norm | bridge-pellet arm D (mask the pellet-defect set) | superseded | no | replaced by one bridge per fit |
-| norm | ComBat, reference-channel ratio, LOO input centring, mix random effect / covariates (C2-cov), alternative centring references | negative | no | ledger |
+| norm | ComBat, reference-channel ratio, LOO input centring, mix random effect / mix covariates in the autoencoder, alternative centring references | negative | no | ledger |
 | norm | projection of new samples onto a frozen fit | lib | yes (`normalise`) | needed for incremental runs and treated samples |
 | caller | PROTRIDER Gaussian, OHT q, BY per sample, float32 | served / paper | yes (fork, `callers.protrider`) | core |
 | caller | seed ensemble (20 seeds, median z) + seed intervals | served / paper | yes | owner: never fix a seed |
 | caller | fit family (detection × plex; paper fit; joint fit) | served | yes (fit catalogue) | |
-| caller | mix-mate correction, strict mode C2 | served (joint fit default from v15.88) | yes (`callers.strict`) | owner 2026-12-09 |
-| caller | strict modes C4, C2d | candidate | yes, as options | labelled alternatives |
-| caller | strict mode rG_Anorm_B; all other mix-mate arms (P, EB, F, S0, T, LOO, C1, E, N1–N5, RE, REF, W1/W2, X, LI, TS1, TS2) | negative / superseded | no | ledger |
+| caller | mix-mate correction (strict: damped bridge anchor + removal of the shared mix signal) | served (joint fit default from v15.88) | yes (`callers.strict`) | owner 2026-12-09 |
+| caller | stricter mix-mate correction variants (also removing the TMT label-type effect; depth-weighted) | candidate | yes, as options | labelled alternatives |
+| caller | all other mix-mate corrections tested in cowrd: a gene-wise normalised strict variant, run-pooled or shrunken mix references, pooling or dropping flagged cells, same-label-type mates, leave-one-out centring, empirical and pellet-based nulls, a mix random effect, reference-channel ratios, within-mix PCA, label-type removal, input centring, learned technical probabilities (cowrd ledger codes in the inventory source) | negative / superseded | no | ledger |
 | caller | MixFit | served (complexes / mitotypes) | yes (`callers.mixfit`) | owner: complexes only |
 | caller | limma one-vs-rest + batch | served part, optional | yes, optional (`callers.limma`) | owner: optional module, not default |
 | caller | PROTRIDER + MixFit mean z | served (UI) | no | display combination, in cowrd |

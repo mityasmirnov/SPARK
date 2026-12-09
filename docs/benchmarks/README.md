@@ -16,6 +16,7 @@ Question: does keying the protein matrix by gene, transcript / protein, UniProt 
 Setup:
 - the same peptide rule at every level (lead member, ≥ 2 razor + unique peptides);
 - PROTRIDER paper-fit recipe (proteins detected in ≥ 70 %, OHT, Gaussian, BY), 10 seeds;
+- a call is BY-adjusted p < 0.1 per sample with no |z| cut. With about 7,000 proteins per sample that already needs |z| above about 4.5, so adding |z| ≥ 2 changes nothing (checked: identical numbers);
 - mix-median-centred z.
 
 Numbers: `aggregation_level.json`.
