@@ -27,9 +27,12 @@ def test_detection():
 def test_mnar():
     M, sheet = _toy()
     r = classify(M, sheet).set_index(["gene", "sample_id"])
-    assert r.loc[("a", "s0"), "mnar_class"] == "absent_mates_detect" and "4 of 4 mix-mates" in r.loc[("a", "s0"), "mnar_reason"]
-    assert r.loc[("b", "s0"), "mnar_class"] == "batch_floor"
-    assert r.loc[("c", "s5"), "mnar_class"] == "near_absent" and r.loc[("c", "s5"), "mnar_flag"]
+    assert r.loc[("a", "s0"), "mnar_class"] == "missing_value" and "4/4 mix-mates" in r.loc[("a", "s0"), "mnar_reason"] and r.loc[("a", "s0"), "mnar_flag"]
+    assert r.loc[("b", "s0"), "mnar_class"] == "few_mates"  # whole mix lacks it
+    assert r.loc[("c", "s5"), "mnar_class"] == "near_absent" and r.loc[("c", "s5"), "near_absent_flag"] and not r.loc[("c", "s5"), "mnar_flag"]
+    M2 = M.copy(); M2.loc["a", "s1"] = np.nan  # one mate also lacks it: not every mate quantifies -> not flagged
+    r2 = classify(M2, sheet).set_index(["gene", "sample_id"])
+    assert r2.loc[("a", "s0"), "mnar_class"] == "missing"
     assert not r.loc[("g0", "s0"), "mnar_flag"]
     # a protein low in a WHOLE mix is not near-absent (that is the mix-mate artefact the cohort-median version flagged)
     M.loc["g1", [f"s{i}" for i in range(5)]] = 1000 / 64
