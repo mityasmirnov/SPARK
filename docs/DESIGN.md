@@ -59,7 +59,7 @@ reference: bridge           # none | bridge (one or several channels per mix: is
 batch: mix                  # sheet column that defines the batch (mix, plex, batch_run, or none)
 batch_correction: mix_median_z   # mix_median_z | bridge_rowshift | pooled_reference | none
 bridges_per_fit: 1          # bridge channels kept inside each PROTRIDER fit (owner rule: exactly one, rotating)
-id_level: gene              # gene | gene_versioned | transcript | protein | uniprot_group | protein_group (A-27 decides the default)
+id_level: gene              # gene (default, A-27) | gene_versioned | transcript | protein | uniprot | protein_group
 ```
 
 Batch corrections:
@@ -301,7 +301,7 @@ REPORT + ACCEPTANCE + PROVENANCE
    - (c) **AlteredPQR**, the co-complex ratio score. It is in `complexes`.
    - AlphaMissense is also abbreviated AM in cowrd, but it is a variant score, not a proteomics method.
 8. MNAR: the primary flag is an aberrant missing value; near-absent is secondary, ≥ 4 times below the median of the same protein in the other samples of the same mix (owner prefers 4×; confirmed by nested person-grouped CV, A-28).
-9. **Open (A-27):** the default aggregation level (`id_level`), by a seed benchmark on solved cases.
+9. Aggregation level (A-27, benchmarked 2026-12-09, `docs/benchmarks/`): no level detects causal genes better than the gene level (same calls on 57 shared causal pairs, 10 seeds); UniProt keying loses 4 of 60 quantified causal genes. Default `id_level: gene` (unversioned Ensembl gene); transcript / protein / UniProt / protein group stay options (`rules.level_matrix`).
 10. Batch correction default `mix_median_z` (the served convention); OmicsGMF optional (agreed 2026-12-09).
 
 ## 9. Inventory of proteomics-level methods (cowrd, swept 2026-12-09)

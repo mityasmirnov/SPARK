@@ -102,3 +102,51 @@ def merge_first_wins(mats: list[pd.DataFrame]) -> tuple[pd.DataFrame, pd.Series]
         if new:
             out = M[new] if out is None else out.join(M[new], how="outer")
     return out, pd.Series(src, name="search_index")
+
+
+# --- aggregation levels (cowrd register A-2026-12-09-27: which level detects causal genes best is benchmarked, not assumed) ---
+LEVELS = ["gene", "gene_versioned", "transcript", "protein", "uniprot", "protein_group"]
+_RXV = __import__("re").compile(r"(ENSP\d+(?:\.\d+)?)\|(ENST\d+(?:\.\d+)?)(?:_\d+)?\|(ENSG\d+(?:\.\d+)?)(?:_(?:\d+|PAR_Y))?\|")
+
+
+def level_keys(groups: pd.DataFrame, level: str = "gene", maps: dict | None = None) -> pd.DataFrame:
+    """The default peptide rule (lead member, >= 2 razor + unique peptides, not only-by-site, no contaminant / reverse), keyed at `level`.
+    Returns group_id, key, gene (unversioned lead gene, to map any level back to genes for evaluation)."""
+    g = clean_groups(groups)
+    g = g[~g.only_by_site & (g.n_razor_unique_peptides.fillna(0) >= 2)]
+    ensp2uni = maps["proteins"].groupby("ensembl_protein_id").uniprot_acc.first() if level == "uniprot" else None
+    rows = []
+    for gid, ids, maj in zip(g.group_id, g.protein_ids, g.majority_protein_ids):
+        m = next((_RXV.search(t) for t in str(ids).split(";") if _RXV.search(t)), None)
+        if m is None:
+            continue
+        ensp, enst, ensg = m.groups()
+        gene = ensg.split(".")[0]
+        if level == "gene":
+            key = gene
+        elif level == "gene_versioned":
+            key = ensg
+        elif level == "transcript":
+            key = enst.split(".")[0]
+        elif level == "protein":
+            key = ensp.split(".")[0]
+        elif level == "uniprot":
+            key = ensp2uni.get(ensp.split(".")[0])
+            if key is None:
+                continue
+        elif level == "protein_group":
+            key = "+".join(sorted({x[2] for x in parse_members(maj)})) or gene
+        else:
+            raise ValueError(f"unknown level {level}; one of {LEVELS}")
+        rows.append((gid, key, gene))
+    return pd.DataFrame(rows, columns=["group_id", "key", "gene"])
+
+
+def level_matrix(search: Search, level: str = "gene", maps: dict | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """keys x samples (sum of the key's groups; NaN = not detected) and key -> gene map."""
+    k = level_keys(search.groups, level, maps)
+    V = search.X.reindex(k.group_id)
+    V.index = k.key.to_numpy()
+    det = V.notna().groupby(level=0).any()
+    M = V.fillna(0).groupby(level=0).sum().where(det)
+    return M, k.drop_duplicates("key").set_index("key").gene.to_frame()

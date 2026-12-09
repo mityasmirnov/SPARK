@@ -1,0 +1,149 @@
+{
+ "levels": [
+  "gene",
+  "transcript",
+  "uniprot",
+  "protein_group"
+ ],
+ "seeds": 10,
+ "proteomes": 148,
+ "pairs": 57,
+ "persons": 56,
+ "rows_per_level": {
+  "gene": 7078,
+  "transcript": 7168,
+  "uniprot": 6916,
+  "protein_group": 7080
+ },
+ "identity_checks": {
+  "gene_vs_gene_versioned_identical": true,
+  "transcript_vs_protein_identical": true
+ },
+ "calls_per_proteome_median": {
+  "gene": 12.0,
+  "transcript": 12.2,
+  "uniprot": 11.9,
+  "protein_group": 12.1
+ },
+ "called": {
+  "gene": [
+   0.38596491228070173,
+   0.2631578947368421,
+   0.5178571428571429
+  ],
+  "transcript": [
+   0.38596491228070173,
+   0.25862068965517243,
+   0.5178571428571429
+  ],
+  "uniprot": [
+   0.38596491228070173,
+   0.2631578947368421,
+   0.5180686090225552
+  ],
+  "protein_group": [
+   0.38596491228070173,
+   0.2631578947368421,
+   0.5178571428571429
+  ]
+ },
+ "top10": {
+  "gene": [
+   0.42105263157894735,
+   0.2982456140350877,
+   0.5535714285714286
+  ],
+  "transcript": [
+   0.4245614035087719,
+   0.2982456140350877,
+   0.5554017857142854
+  ],
+  "uniprot": [
+   0.42105263157894735,
+   0.29310344827586204,
+   0.5535714285714286
+  ],
+  "protein_group": [
+   0.42280701754385963,
+   0.29995901639344263,
+   0.5535714285714286
+  ]
+ },
+ "median_rank": {
+  "gene": [
+   27.0,
+   6.0,
+   417.0
+  ],
+  "transcript": [
+   29.0,
+   6.0,
+   451.0749999999996
+  ],
+  "uniprot": [
+   26.0,
+   6.0,
+   368.02499999999986
+  ],
+  "protein_group": [
+   27.5,
+   5.5,
+   400.0
+  ]
+ },
+ "called_minus_gene": {
+  "transcript": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "uniprot": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "protein_group": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "top10_minus_gene": {
+  "transcript": [
+   0.0035087719298245723,
+   0.0,
+   0.01694915254237289
+  ],
+  "uniprot": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "protein_group": [
+   0.0017543859649122862,
+   0.0,
+   0.010526315789473606
+  ]
+ },
+ "coverage": {
+  "solved_persons_in_fit": 66,
+  "causal_pairs": 66,
+  "symbol_unmapped": 0,
+  "gene": {
+   "pairs_gene_in_matrix": 62,
+   "pairs_gene_fitted_any_seed": 60
+  },
+  "transcript": {
+   "pairs_gene_in_matrix": 62,
+   "pairs_gene_fitted_any_seed": 60
+  },
+  "uniprot": {
+   "pairs_gene_in_matrix": 59,
+   "pairs_gene_fitted_any_seed": 56
+  },
+  "protein_group": {
+   "pairs_gene_in_matrix": 62,
+   "pairs_gene_fitted_any_seed": 60
+  }
+ }
+}

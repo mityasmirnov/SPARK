@@ -42,3 +42,14 @@ def test_first_search_wins(tmp_path):
     M2["s4"] = 1.0
     out, src = merge_first_wins([M, M2])
     assert out.loc[G1, "s1"] == 101 and out.loc[G1, "s4"] == 1.0 and src["s4"] == 1
+
+
+def test_levels(tmp_path):
+    from sparkprot.rules import level_matrix
+    s = _search(tmp_path)
+    g, _ = level_matrix(s, "gene")
+    assert g.loc[G1].tolist() == gene_matrix(s).loc[G1].tolist()  # gene level = the default rule
+    t, tmap = level_matrix(s, "transcript")
+    assert len(t) == 2 and set(tmap.gene) == {G1}  # gene 1 has two groups with different lead transcripts
+    v, _ = level_matrix(s, "gene_versioned")
+    assert list(v.index) == [G1 + ".1"]
