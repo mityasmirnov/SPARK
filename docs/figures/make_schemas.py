@@ -91,8 +91,8 @@ def overview():
     # bottom strip: what layer B adds (side inputs, muted)
     s.line(30, 470, 1250, 470, c="#e5e9ee")
     s.t(30, 500, "Layer B adds", size=11, weight=600)
-    adds = ["identity (HGNC, UniProt, group)", "MaxQuant metadata", "mix / plex / bridge ratio", "MNAR + reason",
-            "ppm + copies per cell (raw, normalised)", "peptide concordance", "gene-set padj", "input hash"]
+    adds = ["identity (HGNC, UniProt)", "MaxQuant metadata", "mix / plex / bridge ratio", "MNAR + reason", "detect p50 / p75",
+            "ppm + copies / cell", "peptide concordance", "gene-set padj", "input hash"]
     x = 130
     for a in adds:
         w = 5.4 * len(a) + 18

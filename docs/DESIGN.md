@@ -41,7 +41,7 @@ The schema has four tidy tables. Parquet is used on disk and pandas in memory. C
 | column | type | meaning |
 |---|---|---|
 | sample_id | str | the user's id for one quantified sample (a TMT channel, or a DIA / LFQ run) |
-| search_id | str | which search-engine output holds it (one search per batch; recorded in provenance) |
+| search_id | str | optional: pins the sample to one search; otherwise the first search (in the configured order) that carries its column wins, as in the cowrd builder |
 | run_label | str | the engine's own column suffix (MaxQuant "experiment", DIA-NN run name) |
 | mix | str | TMT mix (= one MaxQuant experiment = one multiplexed set); for label-free = run |
 | channel | str | reporter channel index (1..n) as in the engine column |
@@ -109,6 +109,7 @@ Few files, one job each. Every module docstring cites the cowrd source it was po
 | `absq.py` | `molar_ppm` (iBAQ share); `copies_per_cell` (proteomic ruler, histone sum at group level); `ms1_split` (mix iBAQ split to channels by reporter share); `to_normalised(value_raw, norm_log2, log2)` | `protein_ibaq_ppm.py`, `build_protein_matrices.py` `__absolute` (relabelled: molar share, not ng), OUTPUT_SPEC §3.3 / 3.3b |
 | `qc.py` | sample QC: groups and peptides quantified, contaminant and reverse share, missed cleavages, mix intensity shift, missing share in well-detected genes, burden; protein QC: few peptides, isoform-ambiguous, contaminant, q above cut; TMT ratio-compression index (bridge or spike vs MS1 ratio slope, where available) | `maxquant_qc.py`, `proteome_sample_qc.py` (the MAD thresholds; fail = label, not exclusion), `ms_mix_and_label_aggregates.py` |
 | `peptides.py` | peptide concordance: share of a gene's peptides that move the same way as the gene in that sample (peptide residual vs mix, batch-centred) | `peptide_batch_z.py`, `rule_peptide_level.py` |
+| `detectability.py` | detect_p50 / detect_p75 for the clinical table: the probability that a 50 % / 75 % loss (log2FC −1 / −2) of this protein would be called genome-wide in this sample's fit. Served-fit mode: P = Φ((\|log2FC\| · s_gene · scale_fit − z_line_fit) / c_fit). The coefficients (per-gene sensitivity s, per-fit scale, z line, c) are an input file; cowrd supplies its own from its config, the repo ships only a synthetic example | cowrd `Scripts/proteomics/detectability.py` `power_served` (version amendment3+power_2026-12-09+fitscale; docs/projects/outlier_injection) |
 | `extras.py` | input provenance hash (matrix, sample sheet, engine version, FASTA, rule); gene-set-restricted padj (BY within a supplied gene set, next to the genome-wide padj, never replacing it); rare-variant flag hook (joins a user-supplied sample × gene table; SPARK ships no variants) | OUTPUT_SPEC §4; FDR-on-filter rule; `detectability.py` gene_set threshold |
 | `protrider.py` | `export_input()` (matrix + sample covariates as PROTRIDER reads them); `run()` (calls the fork: Python API or CLI, config pinned); `join()` = **layer B**: fork full output (layer A) + groups / ids / technical / detection / MNAR / absq / QC / extras → full table; `clinical()` selects the clinical columns | SPARK_HANDOFF §2 (no joiner existed in cowrd) |
 | `cli.py` | `spark <step>`, one subcommand per Nextflow process | new |
@@ -142,7 +143,7 @@ The **main unit is intensity**, raw and PROTRIDER-normalised. The two absolute s
 
 - **Full table.** One row per (sample, protein) cell of the fit, measured or not; Parquet plus a column dictionary. Contents:
   - layer A as given by the fork (PROTEIN_* names kept);
-  - the layer-B columns of SPARK_HANDOFF §2: identity, MaxQuant metadata, detection context, MNAR, technical context, absolute scales raw and normalised, detectability, extras.
+  - the layer-B columns of SPARK_HANDOFF §2: identity, MaxQuant metadata, detection context, MNAR, technical context, absolute scales raw and normalised, detectability (detect_p50 / detect_p75, owner-accepted for the clinical table), extras.
 - Proteins removed by the fit's missingness filter are added with the detection columns only.
 - **Clinical table.** The OUTPUT_SPEC §0.1 column list, exactly. No RNA, no robust-fit columns, no fit internals. `fc_pct` sits beside z and never replaces it.
 - **QC report.** `qc_samples.tsv`, `qc_proteins.tsv`, and a one-page HTML (white, signed) with:

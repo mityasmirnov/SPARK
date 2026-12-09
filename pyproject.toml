@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spark-proteomics"
+version = "0.1.0.dev0"
+description = "SPARK: Stable / Statistical Protein Aberration Recognition Kit - read, harmonise and QC proteomics search output, run PROTRIDER, join its full output."
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Dmitrii Smirnov"}]
+requires-python = ">=3.10"
+dependencies = ["numpy", "pandas>=2", "scipy", "pyarrow"]
+
+[project.optional-dependencies]
+protrider = ["protrider @ git+https://github.com/mityasmirnov/PROTRIDER@dd207bd"]
+test = ["pytest"]
+
+[project.scripts]
+sparkprot = "sparkprot.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
