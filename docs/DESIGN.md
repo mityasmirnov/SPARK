@@ -57,8 +57,8 @@ Each module docstring names the cowrd source it was ported from. "Port" means th
 |---|---|---|---|
 | `schema` | tables, validation, Parquet + column dictionary | new | **done** |
 | `io_maxquant` | proteinGroups / peptides / summary → schema; channel ↔ sample; per-run MS1 iBAQ | `Scripts/proteomics/build_protein_matrices.py`, `build_peptide_matrices.py`, `pipelines/peptides/ingest_maxquant.py`, `maxquant_qc.py` | **done** (proteinGroups); peptides next |
-| `idmap` | **versioned mapping table**: Ensembl gene (versioned + unversioned), transcript, protein; UniProt accession + isoform (e.g. P12345-2); HGNC id, approved symbol, aliases and previous symbols; chromosome (needed by the sex check); build (GRCh37 / GRCh38). Built by `sparkprot idmap build` from public files (Ensembl GTF / BioMart, UniProt idmapping, HGNC complete set). Written as `idmap_<ensembl release>_<uniprot release>_<hgnc date>.parquet` with a manifest of source URLs and checksums. | FASTA-header keying of `build_protein_matrices.py`; HGNC / gene_key harmonisation (GENE-ID-HARMONIZATION, 2026-11-07); `pipelines/peptides/map_to_genome.py` | next |
-| `harmonise` | protein group → members (protein, transcript, gene, UniProt, HGNC); `isoform_ambiguous` (the group names > 1 gene, or its peptides are shared with a paralog); lead-protein UniProt; works for GENCODE- and UniProt-FASTA searches | new, on `idmap` | next |
+| `idmap` | **versioned mapping table**: Ensembl gene (versioned + unversioned), transcript, protein; UniProt accession + isoform (e.g. P12345-2); HGNC id, approved symbol, aliases and previous symbols; chromosome (needed by the sex check); build (GRCh37 / GRCh38). Built by `sparkprot idmap build` from public files (Ensembl GTF / BioMart, UniProt idmapping, HGNC complete set). Written as `idmap_<ensembl release>_<uniprot release>_<hgnc date>.parquet` with a manifest of source URLs and checksums. | FASTA-header keying of `build_protein_matrices.py`; HGNC / gene_key harmonisation (GENE-ID-HARMONIZATION, 2026-11-07); `pipelines/peptides/map_to_genome.py` | **done** (GRCh38, Ensembl 115: 20,097 protein-coding genes, 19,372 SwissProt accessions, 35,187 isoform links; covers 99.8 % of the cohort matrix genes, the rest are ids retired since GENCODE v29; build at Ensembl 95 for exact v29 keys) |
+| `harmonise` | protein group → members (protein, transcript, gene, UniProt, HGNC); `isoform_ambiguous` (the group names > 1 gene, or its peptides are shared with a paralog); lead-protein UniProt; works for GENCODE- and UniProt-FASTA searches | new, on `idmap` | **done** (cohort GENCODE-header search: lead gene 100 %, HGNC 99.8 %; public UniProt-header search: 100 % / 99.0 %) |
 | `rules` | six gene-assignment rules; default **lead gene, ≥ 2 razor + unique peptides, not only-by-site**; group-level keys; first-search-wins merge | `build_protein_matrices.py` `build_one` | **done; parity passed** |
 
 ### 3.2 Processing
@@ -197,7 +197,7 @@ REPORT + ACCEPTANCE + PROVENANCE
 
 ## 7. Delivery order
 1. **Done:** schema, MaxQuant reader, gene rules (parity passed: 10,115 genes × 1,101 channels, differences only at the reference's 6-digit rounding), detection, MNAR class.
-2. **Harmonisation:** `idmap` + `harmonise` (versioned map from public files); peptides reader.
+2. **Harmonisation:** `idmap` + `harmonise` done; next: rules on harmonised members (UniProt-FASTA searches), peptides reader.
 3. **QC block:** search, sample (incl. sex), protein, missingness, replicates. Parity against cowrd's sample-QC flags.
 4. **Callers:** PROTRIDER export / run / seed ensemble; strict mix-mate correction; MixFit; limma; peptide outliers. Each gets parity against the served cowrd outputs on the same input.
 5. **Complexes + mitotype:** port `pipelines/complexes`, with parity against the served scorer.
