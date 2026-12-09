@@ -5,5 +5,5 @@ MaxQuant `proteinGroups.txt` of the 147 proteomes of the proteomics paper (146 T
 - Samples are named by the pseudonymous OM ids of the study; mixes are renamed mix01..mix22; `samplesheet.tsv` maps each sample to its mix and reporter channel.
 - Only the paper samples' reporter channels and their mixes' columns are kept. Other samples, reference channels, search-wide sums and clinical data are removed.
 - The group-level identification columns (peptide counts, MS/MS count, fractions) are search-wide identification counts.
-- MaxQuant's row-id link columns (Peptide IDs, Evidence IDs, MS/MS IDs, ...) are removed in this version. A full version with `peptides.txt` follows.
+- MaxQuant's row-id link columns (Peptide IDs, Evidence IDs, MS/MS IDs, ...) are removed in the committed file. The full file with them (67 MB, over the repo size budget) is a release asset: `python tests/fetch_testdata.py` downloads it and checks `SHA256SUMS`. `peptides.txt` follows later.
 - Check: SPARK's reader and default gene rule on this file reproduce the study's protein matrix for these samples (relative difference ≤ 5e-6, the reference's rounding).
