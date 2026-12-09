@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "spark-proteomics"
 version = "0.1.0.dev0"
-description = "SPARK: Stable / Statistical Protein Aberration Recognition Kit - read, harmonise and QC proteomics search output, run PROTRIDER, join its full output."
+description = "SPARK: Stable Protein Aberration Recognition Kit - read, harmonise and QC proteomics search output, run PROTRIDER, join its full output."
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Dmitrii Smirnov"}]

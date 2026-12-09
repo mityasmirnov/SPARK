@@ -26,8 +26,12 @@ def test_detection():
 
 def test_mnar():
     M, sheet = _toy()
-    r = classify(M, sheet, min_detected=5).set_index(["gene", "sample_id"])
+    r = classify(M, sheet).set_index(["gene", "sample_id"])
     assert r.loc[("a", "s0"), "mnar_class"] == "absent_mates_detect" and "4 of 4 mix-mates" in r.loc[("a", "s0"), "mnar_reason"]
     assert r.loc[("b", "s0"), "mnar_class"] == "batch_floor"
     assert r.loc[("c", "s5"), "mnar_class"] == "near_absent" and r.loc[("c", "s5"), "mnar_flag"]
     assert not r.loc[("g0", "s0"), "mnar_flag"]
+    # a protein low in a WHOLE mix is not near-absent (that is the mix-mate artefact the cohort-median version flagged)
+    M.loc["g1", [f"s{i}" for i in range(5)]] = 1000 / 64
+    r = classify(M, sheet).set_index(["gene", "sample_id"])
+    assert not r.loc[("g1", "s0"), "mnar_flag"]

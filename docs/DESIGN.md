@@ -1,6 +1,6 @@
 # SPARK design (draft 2, 2026-12-09)
 
-**SPARK = Stable / Statistical Protein Aberration Recognition Kit.** It is what DROP is for RNA-seq, at the protein level (owner scope 2026-12-09). SPARK takes a cohort's search-engine output (MaxQuant first) and does the following:
+**SPARK = Stable Protein Aberration Recognition Kit.** It is what DROP is for RNA-seq, at the protein level (owner scope 2026-12-09). SPARK takes a cohort's search-engine output (MaxQuant first) and does the following:
 - harmonises the ids;
 - builds and QCs the protein matrix;
 - runs the protein-level detection modules: aberrant protein expression (PROTRIDER through our fork; MixFit; limma optional), aberrant peptides, protein complexes, mitotyping, absence / MNAR, sex check;

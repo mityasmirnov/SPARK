@@ -44,3 +44,20 @@ def test_harmonise_both_header_styles(tmp_path):
     assert a.loc["0", "isoform_ambiguous"] and a.loc["0", "symbols"] == "AAA1;BBB2" and a.loc["0", "uniprot_ids"] == "P11111;Q22222"
     assert a.loc["1", "lead_gene"] == "ENSG00000000001" and a.loc["1", "lead_uniprot"] == "P11111-2" and not a.loc["1", "isoform_ambiguous"]
     assert pd.isna(a.loc["2", "lead_gene"])
+
+
+def test_ids_detect_and_cross_match(tmp_path):
+    from sparkprot.ids import detect, to_gene
+    maps = idmap.assemble(*_sources(tmp_path))
+    assert detect(["P11111", "Q22222-1", "CON__X"])[0] == "uniprot"
+    assert detect(["ENSG00000000001.3", "ENSG00000000002"])[0] == "ensembl_gene"
+    assert detect(["HGNC:1"])[0] == "hgnc_id" and detect(["AAA1", "BBB2"])[0] == "symbol"
+    cases = {"ensembl_gene": ["ENSG00000000001.3"], "ensembl_transcript": ["ENST00000000002.7"], "ensembl_protein": ["ENSP00000000001"],
+             "uniprot": ["P11111-2"], "hgnc_id": ["HGNC:2"], "symbol": ["OLD1"]}
+    want = {"ensembl_gene": "ENSG00000000001", "ensembl_transcript": "ENSG00000000002", "ensembl_protein": "ENSG00000000001",
+            "uniprot": "ENSG00000000001", "hgnc_id": "ENSG00000000002", "symbol": "ENSG00000000001"}
+    for k, v in cases.items():
+        assert to_gene(v, maps).ensembl_gene_id[0] == want[k], k
+    r = to_gene(["Q22222;P11111", "Z9ZZZ9"], maps, "uniprot")
+    assert r.ensembl_gene_id[0] == "ENSG00000000002" and r.genes[0].count(";") == 1 and r.mapped_via[1] == "unmapped"
+    assert to_gene(["BBB2"], maps).symbol[0] == "BBB2"

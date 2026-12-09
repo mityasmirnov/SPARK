@@ -1,6 +1,6 @@
 # SPARK
 
-**Stable / Statistical Protein Aberration Recognition Kit**: read, harmonise and QC proteomics search-engine output, build the [PROTRIDER](https://github.com/mityasmirnov/PROTRIDER) input, and join PROTRIDER's per-cell output into a clinical and a full table.
+**Stable Protein Aberration Recognition Kit**: read, harmonise and QC proteomics search-engine output, build the [PROTRIDER](https://github.com/mityasmirnov/PROTRIDER) input, and join PROTRIDER's per-cell output into a clinical and a full table.
 
 ![SPARK overview](docs/figures/spark_overview.png)
 
