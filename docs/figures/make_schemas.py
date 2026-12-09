@@ -28,9 +28,9 @@ def overview():
             "One schema for every engine, one gene rule, QC and absolute scales beside intensity; PROTRIDER fits, SPARK joins.")
     y0 = 110  # top of the stage row
     stages = [(30, "1  Search output"), (230, "2  Common schema"), (450, "3  Gene rule"),
-              (650, "4  QC + detection"), (880, "5  PROTRIDER"), (1080, "6  Two tables")]
+              (650, "4  QC + detection"), (880, "5  Callers"), (1080, "6  Two tables")]
     for x, lab in stages:
-        s.t(x, y0, lab, size=11.5, weight=600, fill=C.MODEL if "PROTRIDER" in lab else P)
+        s.t(x, y0, lab, size=11.5, weight=600, fill=C.MODEL if "Callers" in lab else P)
 
     # 1 engines: MaxQuant on the main path, others muted
     s.pill(100, 160, "MaxQuant", tint(P, 0.25), ring=P, w=140)
@@ -76,9 +76,10 @@ def overview():
     # 5 PROTRIDER (layer A, our fork)
     arrow(s, 850, 230, 878)
     s.panel(890, 140, 160, 180, "layer A", colour=C.MODEL, fill=tint(C.MODEL, 0.06))
-    for i, t in enumerate(["autoencoder fit", "z, p, padj, FC", "ranks, detection", "CIs (next)"]):
-        s.t(908, 190 + 24 * i, t, size=10, fill=MUTED if i == 3 else "#1f2933")
-    s.t(970, 345, "PROTRIDER fork", size=9.5, fill=FAINT, anchor="middle")
+    for i, t in enumerate(["PROTRIDER fork", "seed ensemble, CIs", "mix-mate correction"]):
+        s.t(908, 186 + 22 * i, t, size=10)
+    for i, t in enumerate(["MixFit -> complexes,", "  mitotypes", "limma (optional)", "peptide outliers"]):
+        s.t(908, 258 + 16 * i, t, size=9.5, fill=MUTED)
 
     # 6 layer-B join -> clinical (short) and full (wide)
     arrow(s, 1052, 230, 1078)
