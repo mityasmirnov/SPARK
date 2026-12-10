@@ -68,12 +68,36 @@ def normalised(value, norm_log, log, base: float = np.e):
     return value * np.power(base, np.asarray(norm_log, float) - np.asarray(log, float))
 
 
+def log_base(full) -> float:
+    """Base of PROTRIDER's *_LOG2INT / residual / NULL_* columns: INTENSITY_LOG_BASE when the fork writes it (fork >= 5e0002d), else e (log_func 'log')."""
+    if "INTENSITY_LOG_BASE" in full and full["INTENSITY_LOG_BASE"].notna().any():
+        return {"e": np.e, "2": 2.0, "10": 10.0}[str(full["INTENSITY_LOG_BASE"].dropna().iloc[0])]
+    return np.e
+
+
+def centred_factor(full) -> np.ndarray:
+    """PROTRIDER correction factor centred on the protein's null mean (the autoencoder's per-protein bias):
+    b^(normalised - NULL_MEAN - observed); averages to 1 over runs per protein, so ppm / copies keep their level."""
+    b = log_base(full)
+    return np.power(b, (full["PROTEIN_NORM_LOG2INT"] - full["NULL_MEAN"] - full["PROTEIN_LOG2INT"]).to_numpy(float))
+
+
+def centred_log2fc(full) -> np.ndarray:
+    """Fold change centred on the protein's null mean, in log2: shares z's sign. PROTEIN_LOG2FC_CENTRED when present (fork >= 5e0002d)."""
+    if "PROTEIN_LOG2FC_CENTRED" in full:
+        return full["PROTEIN_LOG2FC_CENTRED"].to_numpy(float)
+    return ((full["PROTEIN_RESIDUAL"] - full["NULL_MEAN"]) / np.log(log_base(full))).to_numpy(float)
+
+
 def _selftest():
     S = pd.DataFrame({"s1": [2.0, 1.0]}, index=["A", "B"]); H = pd.Series({"s1": 1.0}); mw = pd.Series({"A": 50.0, "B": 100.0})
     c = copies_per_cell(S, H, mw)
     assert np.isclose(c.loc["A", "s1"] / c.loc["B", "s1"], 4.0)  # twice the mass signal, half the MW
     assert np.isclose(c.loc["A", "s1"], 2.0 * M_DNA_G * N_A / 50000.0)
     assert CORE_HISTONE.search("H4C1") and CORE_HISTONE.search("HIST1H2BK") and CORE_HISTONE.search("H3-3A") and not CORE_HISTONE.search("H1-2")
+    F = pd.DataFrame({"PROTEIN_NORM_LOG2INT": [1.0], "NULL_MEAN": [0.5], "PROTEIN_LOG2INT": [0.5], "PROTEIN_RESIDUAL": [1.0]})
+    assert np.isclose(centred_factor(F)[0], 1.0)
+    assert np.isclose(centred_log2fc(F)[0], 0.5 / np.log(2))
     assert np.isclose(normalised(10.0, 3.0, 2.0, base=2.0), 20.0) and np.isclose(normalised(10.0, 1.0, 0.0), 10.0 * np.e)
 
 
