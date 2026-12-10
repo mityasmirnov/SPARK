@@ -7,7 +7,8 @@
   copies_per_cell(...)         proteomic ruler (Wisniewski et al. 2014, MCP): copies_ij = (S_ij / H_j) * m_DNA * N_A / MW_i,
                                S = the protein's (mass-proportional) intensity, MW in g/mol, m_DNA = 6.5 pg DNA per diploid cell
                                (histone mass ~ DNA mass). Needs no protein amount per channel.
-  normalised(value, norm_log2, log2)  value x 2^(PROTRIDER normalised log2 - observed log2)
+  normalised(value, norm_log, log, base)  value x base^(PROTRIDER normalised log - observed log); PROTRIDER's *_LOG2INT columns hold
+                               the log of its log_func (natural log by default, log_func_name: log), so base = e unless the run used log2
 Caveats: TMT MS3 reporter ratios are compressed (low-abundance values pulled towards the mix mean); the ruler assumes a diploid genome and
 histone mass = DNA mass.
 """
@@ -61,8 +62,10 @@ def copies_per_cell(S: pd.DataFrame, H: pd.Series, mw_kda: pd.Series) -> pd.Data
     return S.div(H.reindex(S.columns), axis=1).mul(M_DNA_G * N_A / mw, axis=0)
 
 
-def normalised(value, norm_log2, log2):
-    return value * np.power(2.0, np.asarray(norm_log2, float) - np.asarray(log2, float))
+def normalised(value, norm_log, log, base: float = np.e):
+    """value x base^(norm_log - log). PROTRIDER writes PROTEIN_LOG2INT / PROTEIN_NORM_LOG2INT in the log of its log_func_name ('log' = natural log by default,
+    despite the column names; check the run's config), so the default base is e."""
+    return value * np.power(base, np.asarray(norm_log, float) - np.asarray(log, float))
 
 
 def _selftest():
@@ -71,7 +74,7 @@ def _selftest():
     assert np.isclose(c.loc["A", "s1"] / c.loc["B", "s1"], 4.0)  # twice the mass signal, half the MW
     assert np.isclose(c.loc["A", "s1"], 2.0 * M_DNA_G * N_A / 50000.0)
     assert CORE_HISTONE.search("H4C1") and CORE_HISTONE.search("HIST1H2BK") and CORE_HISTONE.search("H3-3A") and not CORE_HISTONE.search("H1-2")
-    assert np.isclose(normalised(10.0, 3.0, 2.0), 20.0)
+    assert np.isclose(normalised(10.0, 3.0, 2.0, base=2.0), 20.0) and np.isclose(normalised(10.0, 1.0, 0.0), 10.0 * np.e)
 
 
 if __name__ == "__main__":
