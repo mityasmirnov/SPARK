@@ -1,0 +1,78 @@
+"""Absolute quantification beside intensity (cowrd docs/projects/protrider2/OUTPUT_SPEC.md section 3.3, approved 2026-12-09; the main unit stays intensity).
+
+  molar_ppm(search, rule)      molar share per sample: ppm_ij = 1e6 (R_ij / P_i) / sum_k (R_kj / P_k), R = reporter intensity, P = iBAQ peptides
+                               (Schwanhaeusser 2011; ported from cowrd Scripts/proteomics/protein_ibaq_ppm.py and the builder's "__absolute"; the old "ng" label was wrong)
+  histone_signal(search, sym)  H_j = summed reporter intensity of the protein groups whose lead gene is a core histone (H2A / H2B / H3 / H4 families),
+                               at protein-group level because histone peptides are shared across paralogs
+  copies_per_cell(...)         proteomic ruler (Wisniewski et al. 2014, MCP): copies_ij = (S_ij / H_j) * m_DNA * N_A / MW_i,
+                               S = the protein's (mass-proportional) intensity, MW in g/mol, m_DNA = 6.5 pg DNA per diploid cell
+                               (histone mass ~ DNA mass). Needs no protein amount per channel.
+  normalised(value, norm_log2, log2)  value x 2^(PROTRIDER normalised log2 - observed log2)
+Caveats: TMT MS3 reporter ratios are compressed (low-abundance values pulled towards the mix mean); the ruler assumes a diploid genome and
+histone mass = DNA mass.
+"""
+from __future__ import annotations
+
+import re
+
+import numpy as np
+import pandas as pd
+
+from .rules import DEFAULT_RULE, assignment, clean_groups, gene_matrix, parse_members
+from .schema import Search
+
+M_DNA_G = 6.5e-12   # g DNA per diploid human cell
+N_A = 6.02214076e23
+CORE_HISTONE = re.compile(r"^(H2A|H2B|H3|H4|H2AZ|H2AX|H2AJ|MACROH2A)|^HIST[1-4]H(2A|2B|3|4)")
+
+
+def molar_ppm(search: Search, rule: str = DEFAULT_RULE) -> pd.DataFrame:
+    ib = search.groups.ibaq_peptides.where(search.groups.ibaq_peptides > 0)
+    A = gene_matrix(search, rule, values=search.X.div(ib, axis=0))
+    return A / A.sum() * 1e6
+
+
+def histone_groups(search: Search, symbol_of) -> pd.Index:
+    """Clean protein groups whose lead (first Ensembl) member is a core histone; symbol_of maps an unversioned ENSG to its symbol."""
+    g = clean_groups(search.groups)
+    out = []
+    for gid, ids in zip(g.group_id, g.protein_ids):
+        m = parse_members(ids)
+        if m and CORE_HISTONE.search(str(symbol_of(m[0][2].split("_")[0]) or "")):
+            out.append(gid)
+    return pd.Index(out)
+
+
+def histone_signal(search: Search, symbol_of) -> pd.Series:
+    return search.X.reindex(histone_groups(search, symbol_of)).sum(min_count=1)
+
+
+def gene_mw_kda(search: Search, rule: str = DEFAULT_RULE) -> pd.Series:
+    """Molecular weight per gene: the lead protein's MW of the gene's most intense group."""
+    a = assignment(search.groups, rule)
+    tot = search.X.sum(axis=1)
+    a = a.assign(tot=a.group_id.map(tot), mw=a.group_id.map(search.groups.reset_index(drop=True).set_index("group_id").mol_weight_kda))
+    return a.sort_values("tot", ascending=False).drop_duplicates("gene").set_index("gene").mw
+
+
+def copies_per_cell(S: pd.DataFrame, H: pd.Series, mw_kda: pd.Series) -> pd.DataFrame:
+    """S genes x samples intensity, H per sample histone signal, MW per gene in kDa."""
+    mw = mw_kda.reindex(S.index).astype(float) * 1000.0  # g/mol
+    return S.div(H.reindex(S.columns), axis=1).mul(M_DNA_G * N_A / mw, axis=0)
+
+
+def normalised(value, norm_log2, log2):
+    return value * np.power(2.0, np.asarray(norm_log2, float) - np.asarray(log2, float))
+
+
+def _selftest():
+    S = pd.DataFrame({"s1": [2.0, 1.0]}, index=["A", "B"]); H = pd.Series({"s1": 1.0}); mw = pd.Series({"A": 50.0, "B": 100.0})
+    c = copies_per_cell(S, H, mw)
+    assert np.isclose(c.loc["A", "s1"] / c.loc["B", "s1"], 4.0)  # twice the mass signal, half the MW
+    assert np.isclose(c.loc["A", "s1"], 2.0 * M_DNA_G * N_A / 50000.0)
+    assert CORE_HISTONE.search("H4C1") and CORE_HISTONE.search("HIST1H2BK") and CORE_HISTONE.search("H3-3A") and not CORE_HISTONE.search("H1-2")
+    assert np.isclose(normalised(10.0, 3.0, 2.0), 20.0)
+
+
+if __name__ == "__main__":
+    _selftest(); print("ok")
