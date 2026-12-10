@@ -86,7 +86,7 @@ def centred_log2fc(full) -> np.ndarray:
     """Fold change centred on the protein's null mean, in log2: shares z's sign. PROTEIN_LOG2FC_CENTRED when present (fork >= 5e0002d)."""
     if "PROTEIN_LOG2FC_CENTRED" in full:
         return full["PROTEIN_LOG2FC_CENTRED"].to_numpy(float)
-    return ((full["PROTEIN_RESIDUAL"] - full["NULL_MEAN"]) / np.log(log_base(full))).to_numpy(float)
+    return ((full["PROTEIN_RESIDUAL"] - full["NULL_MEAN"]) * np.log(log_base(full)) / np.log(2)).to_numpy(float)  # base b -> log2
 
 
 def _selftest():
