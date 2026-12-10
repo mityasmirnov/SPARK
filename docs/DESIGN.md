@@ -173,7 +173,7 @@ The `mitotype` module covers:
 |---|---|---|
 | `detectability` | detect_p50 / detect_p75 for the clinical table (agreed with the PROTRIDER agent 2026-12-09: SPARK owns it). Details below this table. | planned |
 | `extras` | input provenance hash; gene-set-restricted padj (within a supplied gene set, beside the genome-wide padj, never replacing it); rare-variant flag hook (a user-supplied sample × gene table) | planned |
-| `join` | **layer B**: the fork's full output (dd207bd: `Result.to_full_df` / `save_full`, the columns of SPARK_HANDOFF §1, confirmed by the PROTRIDER agent; CI columns from fork PR #17 when merged: `<METRIC>_median / _q025 / _q975`, `PROTEIN_outlier_call_rate`, `BS_N_OBSERVED`, `BS_N_RUNS_COMPLETED`, `STABLE_CALL`; PROTEIN_NORM_LOG2INT intervals requested for the absolute back-transform; all optional columns) + identity, MaxQuant metadata, detection context, absence, technical context (mix, plex, channel, TMT label, bridge ratio, mix-mate flag), sample and protein QC, absolute scales raw and normalised, peptide concordance, detectability, extras. Then the clinical table (exactly the OUTPUT_SPEC §0.1 columns) and the full table. Proteins removed by the fit's missingness filter are appended with detection columns only | next after callers |
+| `join` | **layer B**: the fork's full output (dd207bd: `Result.to_full_df` / `save_full`, the columns of SPARK_HANDOFF §1, confirmed by the PROTRIDER agent; CI columns from fork PR #17, merged as 63c7cf6 (2026-12-10; present when confidence_intervals is on): `<METRIC>_median / _q025 / _q975`, `PROTEIN_outlier_call_rate`, `BS_N_OBSERVED`, `BS_N_RUNS_COMPLETED`, `STABLE_CALL`; incl. PROTEIN_NORM_LOG2INT intervals for the absolute back-transform; CALL_GENOME_WIDE = padj < 0.1 with no |z| cut) + identity, MaxQuant metadata, detection context, absence, technical context (mix, plex, channel, TMT label, bridge ratio, mix-mate flag), sample and protein QC, absolute scales raw and normalised, peptide concordance, detectability, extras. Then the clinical table (exactly the OUTPUT_SPEC §0.1 columns) and the full table. Proteins removed by the fit's missingness filter are appended with detection columns only | next after callers |
 | `report` | one-page HTML per run (white, signed) with every QC panel above, the units comparison (intensity / ppm / copies per cell), and the fit catalogue in plain words | planned |
 
 The `detectability` module:
@@ -291,7 +291,7 @@ REPORT + ACCEPTANCE + PROVENANCE
 ## 8. Decisions (approved 2026-12-09 unless marked open)
 1. Distribution `spark-proteomics`, import `sparkprot`.
 2. PROTRIDER input: raw intensities with one bridge per fit. Anchored / centred inputs and the strict correction are fit-catalogue members with plain names.
-3. PROTRIDER is a pinned optional dependency (fork dd207bd).
+3. PROTRIDER is a pinned optional dependency (fork 63c7cf6: full output + CIs).
 4. Gene key: unversioned Ensembl gene id, plus HGNC id and symbol. GRCh38 keys come through `idmap`.
 5. Public test data: a small PRIDE TMT MaxQuant set, chosen after a licence check.
 6. Detectability coefficients are an input file; synthetic in the repo.
