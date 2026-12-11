@@ -13,7 +13,7 @@ requires-python = ">=3.10"
 dependencies = ["numpy", "pandas>=2", "scipy", "pyarrow"]
 
 [project.optional-dependencies]
-protrider = ["protrider @ git+https://github.com/mityasmirnov/PROTRIDER@5e0002d2ef46864c19b1ab37f8b8641fede83a94"]
+protrider = ["protrider @ git+https://github.com/mityasmirnov/PROTRIDER@1f5ded2f981477f0f077b8557c34d00959dff550"]
 test = ["pytest"]
 
 [project.scripts]

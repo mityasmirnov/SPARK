@@ -291,7 +291,7 @@ REPORT + ACCEPTANCE + PROVENANCE
 ## 8. Decisions (approved 2026-12-09 unless marked open)
 1. Distribution `spark-proteomics`, import `sparkprot`.
 2. PROTRIDER input: raw intensities with one bridge per fit. Anchored / centred inputs and the strict correction are fit-catalogue members with plain names.
-3. PROTRIDER is a pinned optional dependency (fork 5e0002d: full output + CIs, INTENSITY_LOG_BASE, centred fold change). PROTRIDER's *_LOG2INT / residual / NULL_* columns are in INTENSITY_LOG_BASE (natural log by default); normalised values and fold changes are centred on the protein's null mean (the autoencoder's per-protein bias) so they keep the protein's level and share z's sign.
+3. PROTRIDER is a pinned optional dependency (fork 1f5ded2: full output + CIs, INTENSITY_LOG_BASE, centred fold change, training fix for the per-protein expectation bias). PROTRIDER's *_LOG2INT / residual / NULL_* columns are in INTENSITY_LOG_BASE (natural log by default); normalised values and fold changes are centred on the protein's null mean (the autoencoder's per-protein bias) so they keep the protein's level and share z's sign.
 4. Gene key: unversioned Ensembl gene id, plus HGNC id and symbol. GRCh38 keys come through `idmap`.
 5. Public test data: a small PRIDE TMT MaxQuant set, chosen after a licence check.
 6. Detectability coefficients are an input file; synthetic in the repo.
