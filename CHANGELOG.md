@@ -9,6 +9,10 @@ Initial release of mityasmirnov/spark, created with the [nf-core](https://nf-co.
 
 ### `Added`
 
+- `sparkprot` Python library and CLI (`read`, `matrix`, `detection`, `mnar`, `absq`, `idmap`).
+- Local modules `SPARKPROT_READ`, `SPARKPROT_MATRIX`, `SPARKPROT_DETECTION`, `SPARKPROT_MNAR`, `SPARKPROT_ABSQ` with nf-test (real + stub).
+- Sample sheet schema (one row per quantified sample), test profile on public pseudonymised TMT 10-plex data, Dockerfile, metro map, local CI script (`ci/run_local_ci.sh`).
+
 ### `Fixed`
 
 ### `Dependencies`

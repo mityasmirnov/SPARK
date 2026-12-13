@@ -2,9 +2,11 @@
 
 **SPARK, the Stable Protein Aberration Recognition Kit**, is a Nextflow pipeline (nf-core template) with a Python library (`sparkprot`). It turns proteomics search-engine output (MaxQuant first; TMT and label-free) into a harmonised, quality-controlled protein matrix. It finds aberrant proteins with [PROTRIDER](https://github.com/mityasmirnov/PROTRIDER) and writes a clinical and a full result table: intensity, molar ppm and copies per cell beside z, p and fold change. It is to proteomics what DROP is to RNA-seq.
 
-![SPARK overview](docs/figures/spark_overview.png)
+![SPARK metro map](docs/images/metro_map.svg)
 
-> **Status: in development.** The Python library is tested. The Nextflow pipeline is being built on the nf-core template (see [docs/NFCORE_AUDIT.md](docs/NFCORE_AUDIT.md) and [docs/DESIGN.md](docs/DESIGN.md)). The metro map of the pipeline replaces the figure above once the modules exist.
+> **Status: in development.** Read, gene matrix, detection, missing values and molar ppm run as Nextflow modules (tested with nf-test). PROTRIDER, QC and the result tables are being added; see [docs/NFCORE_AUDIT.md](docs/NFCORE_AUDIT.md) and [docs/DESIGN.md](docs/DESIGN.md).
+
+![SPARK overview](docs/figures/spark_overview.png)
 
 ## Pipeline steps
 

@@ -4,51 +4,31 @@
 
 ## Introduction
 
-<!-- TODO nf-core: Add documentation about anything specific to running your pipeline. For general topics, please point to (and add to) the main nf-core website. -->
+SPARK reads proteomics search-engine output (MaxQuant `proteinGroups.txt` for now), builds a gene-level protein matrix and computes detection, aberrant missing values and molar ppm per sample. PROTRIDER outlier calling, QC and the result tables follow.
 
 ## Samplesheet input
 
-You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row as shown in the examples below.
+Give a sample sheet (CSV or TSV) with one row per quantified sample: a TMT reporter channel or a label-free run.
 
 ```bash
 --input '[path to samplesheet file]'
 ```
 
-### Multiple runs of the same sample
+| column      | required | meaning |
+| ----------- | -------- | ------- |
+| `sample_id` | yes | unique sample name, no spaces |
+| `search_id` | yes | name of the search the sample was quantified in; rows of one search share it |
+| `search`    | yes | path or URL of that search's `proteinGroups.txt` (`.txt.gz` allowed) |
+| `run_label` | yes | MaxQuant experiment name as it appears in the reporter column (`Reporter intensity corrected <channel> <run_label>`); empty for a search with one unnamed experiment |
+| `channel`   | yes | reporter channel number |
+| `mix`       | no  | TMT mix (used for detection x of n and for the mix-mate rule of missing values) |
+| `plex`      | no  | TMT plex (10, 11, 16, 18) |
+| `batch_run` | no  | fractionation batch |
+| `family`    | no  | family id; the sample's own family is left out of its mix-mates and cohort |
+| `is_bridge` | no  | `true` for bridge / reference channels |
+| `exclude`   | no  | `true` to keep a sample out of the matrix |
 
-The `sample` identifiers have to be the same when you have re-sequenced the same sample more than once e.g. to increase sequencing depth. The pipeline will concatenate the raw reads before performing any downstream analysis. Below is an example for the same sample sequenced across 3 lanes:
-
-```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L003_R1_001.fastq.gz,AEG588A1_S1_L003_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L004_R1_001.fastq.gz,AEG588A1_S1_L004_R2_001.fastq.gz
-```
-
-### Full samplesheet
-
-The pipeline will auto-detect whether a sample is single- or paired-end using the information provided in the samplesheet. The samplesheet can have as many columns as you desire, however, there is a strict requirement for the first 3 columns to match those defined in the table below.
-
-A final samplesheet file consisting of both single- and paired-end data may look something like the one below. This is for 6 samples, where `TREATMENT_REP3` has been sequenced twice.
-
-```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP2,AEG588A2_S2_L002_R1_001.fastq.gz,AEG588A2_S2_L002_R2_001.fastq.gz
-CONTROL_REP3,AEG588A3_S3_L002_R1_001.fastq.gz,AEG588A3_S3_L002_R2_001.fastq.gz
-TREATMENT_REP1,AEG588A4_S4_L003_R1_001.fastq.gz,
-TREATMENT_REP2,AEG588A5_S5_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz,
-```
-
-| Column    | Description                                                                                                                                                                            |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample`  | Custom sample name. This entry will be identical for multiple sequencing libraries/runs from the same sample. Spaces in sample names are automatically converted to underscores (`_`). |
-| `fastq_1` | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-| `fastq_2` | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-
-An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
+An [example sample sheet](../assets/samplesheet.csv) is provided with the pipeline. The test profile uses a public, pseudonymised 147-sample TMT 10-plex search ([tests/data/paper_tmt10](../tests/data/paper_tmt10)).
 
 ## Running the pipeline
 

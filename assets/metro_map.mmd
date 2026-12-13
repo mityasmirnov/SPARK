@@ -1,0 +1,34 @@
+%%metro title: mityasmirnov/spark
+%%metro mode: light
+%%metro line: protein | Protein data | #d4572a
+%%metro line: qc | Detection and QC | #94a3b8
+%%metro line: caller | Outlier callers | #3949ab
+graph LR
+    subgraph ingest [Read and harmonise]
+        search([MaxQuant search])
+        read[read]
+        matrix[gene matrix]
+    end
+    subgraph quality [Detection and QC]
+        detection[detection]
+        mnar[missing values]
+    end
+    subgraph units [Absolute units]
+        absq[molar ppm / copies]
+    end
+    subgraph callers [Outlier calling]
+        protrider[PROTRIDER]
+    end
+    subgraph report [Report]
+        multiqc[MultiQC]
+    end
+    search -->|protein,qc,caller| read
+    read -->|protein,qc,caller| matrix
+    read -->|protein| absq
+    matrix -->|qc| detection
+    matrix -->|qc| mnar
+    matrix -->|caller| protrider
+    detection -->|qc| multiqc
+    mnar -->|qc| multiqc
+    absq -->|protein| multiqc
+    protrider -->|caller| multiqc

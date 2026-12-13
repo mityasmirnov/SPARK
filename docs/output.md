@@ -6,17 +6,38 @@ This document describes the output produced by the pipeline. Most of the plots a
 
 The directories listed below will be created in the results directory after the pipeline has finished. All paths are relative to the top-level results directory.
 
-<!-- TODO nf-core: Write this documentation describing your workflow's output -->
-
 ## Pipeline overview
 
-The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data using the following steps:
+The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data with these steps. Every step writes to `<outdir>/sparkprot/`, one set of files per search (`<search_id>.*`).
 
+- [Read](#read): MaxQuant protein groups into the SPARK schema
+- [Gene matrix](#gene-matrix): protein groups assigned to genes (lead gene with at least 2 razor + unique peptides)
+- [Detection](#detection): detection x of n per gene and sample
+- [Missing values](#missing-values): aberrant missing values and near-absent proteins
+- [Absolute units](#absolute-units): molar ppm (iBAQ)
+- [MultiQC](#multiqc): run report with software versions
+- [Pipeline information](#pipeline-information): run metrics
 
-- [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
-- [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
+### Read
 
+- `<search_id>.search/`: `groups.parquet` (one row per protein group, flags kept, nothing filtered), `X.parquet` (reporter intensity, groups x samples; missing = not detected), `ms1.parquet` (MS1 iBAQ per run, when present), `meta.json`.
 
+### Gene matrix
+
+- `<search_id>.matrix.parquet`: intensity, genes x samples (index `gene` = unversioned Ensembl gene id).
+- `<search_id>.genes.tsv`: per gene (row order as the matrix), the protein groups summed into it, their number, an isoform-ambiguity flag and the assignment rule.
+
+### Detection
+
+- `<search_id>.detection.parquet`: one row per (gene, sample): `detected`, detected / total samples in the mix and plex, cohort detection share and detection tier.
+
+### Missing values
+
+- `<search_id>.mnar.parquet`: one row per (gene, sample) with `mnar_class`, `mnar_flag` (missing although every mix-mate and at least 90 % of the cohort quantify the protein), `near_absent_flag` (at least 4 times below the mix-mates) and a readable `mnar_reason`.
+
+### Absolute units
+
+- `<search_id>.ppm.parquet`: molar ppm, genes x samples: 1e6 x (intensity / iBAQ peptides) / sum over genes. Copies per cell (histone proteomic ruler) need the id map and follow.
 
 ### MultiQC
 

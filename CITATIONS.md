@@ -10,7 +10,19 @@
 
 ## Pipeline tools
 
+- [MaxQuant](https://pubmed.ncbi.nlm.nih.gov/19029910/)
 
+  > Cox J, Mann M. MaxQuant enables high peptide identification rates, individualized p.p.b.-range mass accuracies and proteome-wide protein quantification. Nat Biotechnol. 2008 Dec;26(12):1367-72. doi: 10.1038/nbt.1511.
+
+- [iBAQ](https://pubmed.ncbi.nlm.nih.gov/21593866/) (molar ppm)
+
+  > Schwanhäusser B, Busse D, Li N, Dittmar G, Schuchhardt J, Wolf J, Chen W, Selbach M. Global quantification of mammalian gene expression control. Nature. 2011 May 19;473(7347):337-42. doi: 10.1038/nature10098.
+
+- [Proteomic ruler](https://pubmed.ncbi.nlm.nih.gov/25225357/) (copies per cell)
+
+  > Wiśniewski JR, Hein MY, Cox J, Mann M. A "proteomic ruler" for protein copy number and concentration estimation without spike-in standards. Mol Cell Proteomics. 2014 Dec;13(12):3497-506. doi: 10.1074/mcp.M113.037309.
+
+- [PROTRIDER](https://github.com/gagneurlab/PROTRIDER) (protein outlier calling; SPARK pins the fork [mityasmirnov/PROTRIDER](https://github.com/mityasmirnov/PROTRIDER))
 
 - [MultiQC](https://pubmed.ncbi.nlm.nih.gov/27312411/)
 
