@@ -9,6 +9,7 @@ include { SPARKPROT_MATRIX       } from '../modules/local/sparkprot/matrix/main'
 include { SPARKPROT_DETECTION    } from '../modules/local/sparkprot/detection/main'
 include { SPARKPROT_MNAR         } from '../modules/local/sparkprot/mnar/main'
 include { SPARKPROT_ABSQ         } from '../modules/local/sparkprot/absq/main'
+include { PROTRIDER_FIT          } from '../modules/local/protrider/fit/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -40,6 +41,7 @@ workflow SPARK {
     SPARKPROT_DETECTION(SPARKPROT_MATRIX.out.matrix, ch_sheet)
     SPARKPROT_MNAR(SPARKPROT_MATRIX.out.matrix, ch_sheet)
     SPARKPROT_ABSQ(SPARKPROT_READ.out.search)
+    PROTRIDER_FIT(SPARKPROT_MATRIX.out.matrix, channel.value(file(params.protrider_config, checkIfExists: true)))
 
     //
     // Collate and save software versions

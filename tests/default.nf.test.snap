@@ -2,6 +2,9 @@
     "-profile test": {
         "content": [
             {
+                "PROTRIDER_FIT": {
+                    "protrider": "0.1.dev224+g1f5ded2f9"
+                },
                 "SPARKPROT_ABSQ": {
                     "sparkprot": "0.1.0.dev0"
                 },
@@ -34,6 +37,24 @@
                 "multiqc/multiqc_report.html",
                 "pipeline_info",
                 "pipeline_info/spark_software_mqc_versions.yml",
+                "protrider",
+                "protrider/paper.protrider",
+                "protrider/paper.protrider/additional_info.csv",
+                "protrider/paper.protrider/config.yaml",
+                "protrider/paper.protrider/fc.csv",
+                "protrider/paper.protrider/fit_parameters.csv",
+                "protrider/paper.protrider/grid_search_results.csv",
+                "protrider/paper.protrider/log2fc.csv",
+                "protrider/paper.protrider/model.pt",
+                "protrider/paper.protrider/output.csv",
+                "protrider/paper.protrider/processed_input.csv",
+                "protrider/paper.protrider/protrider_summary.csv",
+                "protrider/paper.protrider/pvals.csv",
+                "protrider/paper.protrider/pvals_adj.csv",
+                "protrider/paper.protrider/pvals_one_sided.csv",
+                "protrider/paper.protrider/residuals.csv",
+                "protrider/paper.protrider/train_losses.csv",
+                "protrider/paper.protrider/zscores.csv",
                 "sparkprot",
                 "sparkprot/paper.detection.parquet",
                 "sparkprot/paper.genes.tsv",
@@ -48,6 +69,22 @@
             ],
             [
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
+                "additional_info.csv:md5,c26ec517947394a65bc23e0da34fd98f",
+                "config.yaml:md5,6290f7e9c13e2780fb3c1e43fdc6cf12",
+                "fc.csv:md5,c4b3307ce4e084226104bad7eaa3aa18",
+                "fit_parameters.csv:md5,61ee4302218b3c82456602b54521002c",
+                "grid_search_results.csv:md5,652d363b379b26b6486995a64bb4b460",
+                "log2fc.csv:md5,995a422dedb55f41b08b4ee02fef0c88",
+                "model.pt:md5,e879fcd8e545abfd9c0fda8d71ec76ab",
+                "output.csv:md5,cd80ad1b98d9c468ea1237412a410ef3",
+                "processed_input.csv:md5,e34c1804f22dcb8fc8e6a38d6a1c33dd",
+                "protrider_summary.csv:md5,efff5968990817c6e7dc657581354c41",
+                "pvals.csv:md5,764282165c7e58d0be7c1c163e0d6ce7",
+                "pvals_adj.csv:md5,24c731522de3efa62977294ac80356cf",
+                "pvals_one_sided.csv:md5,f24f1822ab599536dd650466909cff87",
+                "residuals.csv:md5,6eb3ecd89f35063c0c5da9d74f6e1b2e",
+                "train_losses.csv:md5,b78636f74535eacab0512555ddaa4255",
+                "zscores.csv:md5,9bc0809000d547563ce1b81a1fb40633",
                 "paper.detection.parquet:md5,9e3100652f93c3c3e7e1d95c15dd02fc",
                 "paper.genes.tsv:md5,c8f6c6311b3904d3f6dc1aa27fcfcb7d",
                 "paper.matrix.parquet:md5,0ac8823c4b8450e708eeb7f9f0c138e2",
@@ -59,7 +96,7 @@
                 "ms1.parquet:md5,d142285ced417518d6e47f495f53aa13"
             ]
         ],
-        "timestamp": "2026-12-13T15:15:23.769678103",
+        "timestamp": "2026-12-13T15:43:00.174383599",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

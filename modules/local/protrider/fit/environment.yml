@@ -1,0 +1,11 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/environment-schema.json
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pytorch
+  - git
+  - pip
+  - pip:
+      - "protrider @ git+https://github.com/mityasmirnov/PROTRIDER@1f5ded2f981477f0f077b8557c34d00959dff550"
