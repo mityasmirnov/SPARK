@@ -2,32 +2,28 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://raw.githubusercontent.com/mityasmirnov/spark/main/assets/schema_input.json",
     "title": "mityasmirnov/spark pipeline - params.input schema",
-    "description": "Schema for the file provided with params.input",
+    "description": "One row per quantified sample (a TMT reporter channel or a label-free run).",
     "type": "array",
     "items": {
         "type": "object",
         "properties": {
-            "sample": {
-                "type": "string",
-                "pattern": "^\\S+$",
-                "errorMessage": "Sample name must be provided and cannot contain spaces",
-                "meta": ["id"]
+            "sample_id": { "type": ["string", "integer"], "pattern": "^\\S+$", "errorMessage": "sample_id must be given and cannot contain spaces", "meta": ["sample_id"] },
+            "search_id": { "type": ["string", "integer"], "pattern": "^\\S+$", "errorMessage": "search_id must be given and cannot contain spaces", "meta": ["id"] },
+            "search": {
+                "type": "string", "format": "file-path", "exists": true,
+                "pattern": "^\\S+\\.txt(\\.gz)?$",
+                "errorMessage": "search must be a MaxQuant proteinGroups.txt or .txt.gz without spaces"
             },
-            "fastq_1": {
-                "type": "string",
-                "format": "file-path",
-                "exists": true,
-                "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q\\.gz$",
-                "errorMessage": "FastQ file for reads 1 must be provided, cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
-            },
-            "fastq_2": {
-                "type": "string",
-                "format": "file-path",
-                "exists": true,
-                "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q\\.gz$",
-                "errorMessage": "FastQ file for reads 2 cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
-            }
+            "run_label": { "type": ["string", "integer"], "errorMessage": "run_label: the MaxQuant experiment name in the reporter column", "meta": ["run_label"] },
+            "channel": { "type": ["string", "integer"], "pattern": "^\\S+$", "errorMessage": "channel: the reporter channel number", "meta": ["channel"] },
+            "mix": { "type": ["string", "integer"], "meta": ["mix"] },
+            "plex": { "type": ["string", "integer"], "meta": ["plex"] },
+            "batch_run": { "type": ["string", "integer"], "meta": ["batch_run"] },
+            "family": { "type": ["string", "integer"], "meta": ["family"] },
+            "is_bridge": { "type": "boolean", "meta": ["is_bridge"] },
+            "exclude": { "type": "boolean", "meta": ["exclude"] }
         },
-        "required": ["sample", "fastq_1"]
-    }
+        "required": ["sample_id", "search_id", "search", "run_label", "channel"]
+    },
+    "uniqueEntries": ["sample_id"]
 }

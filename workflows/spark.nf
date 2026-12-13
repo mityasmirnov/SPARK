@@ -4,6 +4,11 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
+include { SPARKPROT_READ         } from '../modules/local/sparkprot/read/main'
+include { SPARKPROT_MATRIX       } from '../modules/local/sparkprot/matrix/main'
+include { SPARKPROT_DETECTION    } from '../modules/local/sparkprot/detection/main'
+include { SPARKPROT_MNAR         } from '../modules/local/sparkprot/mnar/main'
+include { SPARKPROT_ABSQ         } from '../modules/local/sparkprot/absq/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -28,6 +33,13 @@ workflow SPARK {
 
     def ch_versions = channel.empty()
     def ch_multiqc_files = channel.empty()
+    def ch_sheet = channel.value(file(params.input, checkIfExists: true))
+
+    SPARKPROT_READ(ch_samplesheet, ch_sheet)
+    SPARKPROT_MATRIX(SPARKPROT_READ.out.search)
+    SPARKPROT_DETECTION(SPARKPROT_MATRIX.out.matrix, ch_sheet)
+    SPARKPROT_MNAR(SPARKPROT_MATRIX.out.matrix, ch_sheet)
+    SPARKPROT_ABSQ(SPARKPROT_READ.out.search)
 
     //
     // Collate and save software versions
