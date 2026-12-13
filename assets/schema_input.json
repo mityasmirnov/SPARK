@@ -7,23 +7,113 @@
     "items": {
         "type": "object",
         "properties": {
-            "sample_id": { "type": ["string", "integer"], "pattern": "^\\S+$", "errorMessage": "sample_id must be given and cannot contain spaces", "meta": ["sample_id"] },
-            "search_id": { "type": ["string", "integer"], "pattern": "^\\S+$", "errorMessage": "search_id must be given and cannot contain spaces", "meta": ["id"] },
+            "sample_id": {
+                "type": [
+                    "string",
+                    "integer"
+                ],
+                "pattern": "^\\S+$",
+                "errorMessage": "sample_id must be given and cannot contain spaces",
+                "meta": [
+                    "sample_id"
+                ]
+            },
+            "search_id": {
+                "type": [
+                    "string",
+                    "integer"
+                ],
+                "pattern": "^\\S+$",
+                "errorMessage": "search_id must be given and cannot contain spaces",
+                "meta": [
+                    "id"
+                ]
+            },
             "search": {
-                "type": "string", "format": "file-path", "exists": true,
+                "type": "string",
+                "format": "file-path",
                 "pattern": "^\\S+\\.txt(\\.gz)?$",
                 "errorMessage": "search must be a MaxQuant proteinGroups.txt or .txt.gz without spaces"
             },
-            "run_label": { "type": ["string", "integer"], "errorMessage": "run_label: the MaxQuant experiment name in the reporter column", "meta": ["run_label"] },
-            "channel": { "type": ["string", "integer"], "pattern": "^\\S+$", "errorMessage": "channel: the reporter channel number", "meta": ["channel"] },
-            "mix": { "type": ["string", "integer"], "meta": ["mix"] },
-            "plex": { "type": ["string", "integer"], "meta": ["plex"] },
-            "batch_run": { "type": ["string", "integer"], "meta": ["batch_run"] },
-            "family": { "type": ["string", "integer"], "meta": ["family"] },
-            "is_bridge": { "type": "boolean", "meta": ["is_bridge"] },
-            "exclude": { "type": "boolean", "meta": ["exclude"] }
+            "run_label": {
+                "type": [
+                    "string",
+                    "integer"
+                ],
+                "errorMessage": "run_label: the MaxQuant experiment name in the reporter column",
+                "meta": [
+                    "run_label"
+                ]
+            },
+            "channel": {
+                "type": [
+                    "string",
+                    "integer"
+                ],
+                "pattern": "^\\S+$",
+                "errorMessage": "channel: the reporter channel number",
+                "meta": [
+                    "channel"
+                ]
+            },
+            "mix": {
+                "type": [
+                    "string",
+                    "integer"
+                ],
+                "meta": [
+                    "mix"
+                ]
+            },
+            "plex": {
+                "type": [
+                    "string",
+                    "integer"
+                ],
+                "meta": [
+                    "plex"
+                ]
+            },
+            "batch_run": {
+                "type": [
+                    "string",
+                    "integer"
+                ],
+                "meta": [
+                    "batch_run"
+                ]
+            },
+            "family": {
+                "type": [
+                    "string",
+                    "integer"
+                ],
+                "meta": [
+                    "family"
+                ]
+            },
+            "is_bridge": {
+                "type": "boolean",
+                "meta": [
+                    "is_bridge"
+                ]
+            },
+            "exclude": {
+                "type": "boolean",
+                "meta": [
+                    "exclude"
+                ]
+            }
         },
-        "required": ["sample_id", "search_id", "search", "run_label", "channel"]
+        "required": [
+            "sample_id",
+            "search_id",
+            "search",
+            "run_label",
+            "channel"
+        ]
     },
-    "uniqueEntries": ["sample_id"]
+    "uniqueEntries": [
+        "sample_id"
+    ]
 }

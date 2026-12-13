@@ -1,0 +1,68 @@
+{
+    "-profile test": {
+        "content": [
+            {
+                "SPARKPROT_ABSQ": {
+                    "sparkprot": "0.1.0.dev0"
+                },
+                "SPARKPROT_DETECTION": {
+                    "sparkprot": "0.1.0.dev0"
+                },
+                "SPARKPROT_MATRIX": {
+                    "sparkprot": "0.1.0.dev0"
+                },
+                "SPARKPROT_MNAR": {
+                    "sparkprot": "0.1.0.dev0"
+                },
+                "SPARKPROT_READ": {
+                    "sparkprot": "0.1.0.dev0"
+                },
+                "Workflow": {
+                    "mityasmirnov/spark": "v0.1.0dev"
+                }
+            },
+            [
+                "multiqc",
+                "multiqc/multiqc_data",
+                "multiqc/multiqc_data/llms-full.txt",
+                "multiqc/multiqc_data/multiqc.log",
+                "multiqc/multiqc_data/multiqc.parquet",
+                "multiqc/multiqc_data/multiqc_citations.txt",
+                "multiqc/multiqc_data/multiqc_data.json",
+                "multiqc/multiqc_data/multiqc_software_versions.txt",
+                "multiqc/multiqc_data/multiqc_sources.txt",
+                "multiqc/multiqc_report.html",
+                "pipeline_info",
+                "pipeline_info/spark_software_mqc_versions.yml",
+                "sparkprot",
+                "sparkprot/paper.detection.parquet",
+                "sparkprot/paper.genes.tsv",
+                "sparkprot/paper.matrix.parquet",
+                "sparkprot/paper.mnar.parquet",
+                "sparkprot/paper.ppm.parquet",
+                "sparkprot/paper.search",
+                "sparkprot/paper.search/X.parquet",
+                "sparkprot/paper.search/groups.parquet",
+                "sparkprot/paper.search/meta.json",
+                "sparkprot/paper.search/ms1.parquet"
+            ],
+            [
+                "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
+                "paper.detection.parquet:md5,9e3100652f93c3c3e7e1d95c15dd02fc",
+                "paper.genes.tsv:md5,c8f6c6311b3904d3f6dc1aa27fcfcb7d",
+                "paper.matrix.parquet:md5,0ac8823c4b8450e708eeb7f9f0c138e2",
+                "paper.mnar.parquet:md5,bcd40dd4385d6da71a0f21b1eb2f7b06",
+                "paper.ppm.parquet:md5,79cc8baa3ebbc3a3d388b78f88e2b213",
+                "X.parquet:md5,2bd8a02ea880a3ef9b07ad3789159b40",
+                "groups.parquet:md5,ec5513b5409be4bdf5f6647a6374019a",
+                "meta.json:md5,9e7db13e4cc67ba0327f6fcf353a0e20",
+                "ms1.parquet:md5,d142285ced417518d6e47f495f53aa13"
+            ]
+        ],
+        "timestamp": "2026-12-13T15:15:23.769678103",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}
