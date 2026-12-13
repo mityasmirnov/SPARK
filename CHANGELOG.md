@@ -17,4 +17,11 @@ Initial release of mityasmirnov/spark, created with the [nf-core](https://nf-co.
 
 ### `Dependencies`
 
+| image | tag | digest |
+| ----- | --- | ------ |
+| ghcr.io/mityasmirnov/sparkprot | 0.1.0dev | sha256:fd1803eaefaf44f9fc66a221308beff092b696a23cbb05167bb721d7624e7e10 |
+| ghcr.io/mityasmirnov/protrider | 1f5ded2 (fork commit 1f5ded2, CPU torch) | sha256:10c3924eeb8855cef1435ade9853f18eef7ff0dd108e6b3e8a7b163a1d3bd76d |
+
+Both are built from `docker/` on `python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016`.
+
 ### `Deprecated`
