@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use SPARK, please cite it as below."
+message: "If you use SPARK, please cite it as below. A DOI (Zenodo) will be added after the first release."
 title: "SPARK: Stable Protein Aberration Recognition Kit"
 type: software
 authors:
@@ -7,8 +7,7 @@ authors:
     given-names: Dmitrii
 license: MIT
 repository-code: "https://github.com/mityasmirnov/SPARK"
-version: "0.1.0dev"
-date-released: "2026-12-14"
+version: "0.1.0"
 keywords:
   - proteomics
   - outlier detection
@@ -16,6 +15,9 @@ keywords:
   - nf-core
   - rare disease
 references:
+  - type: article
+    title: "PROTRIDER: protein abundance outlier detection from mass spectrometry-based proteomics data with a conditional autoencoder"
+    doi: 10.1093/bioinformatics/btaf628
   - type: software
     title: PROTRIDER
     repository-code: "https://github.com/gagneurlab/PROTRIDER"
