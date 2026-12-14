@@ -5,6 +5,8 @@ type: software
 authors:
   - family-names: Smirnov
     given-names: Dmitrii
+    orcid: "https://orcid.org/0000-0002-5802-844X"
+    affiliation: "Helmholtz Munich; Technical University of Munich"
 license: MIT
 repository-code: "https://github.com/mityasmirnov/SPARK"
 version: "0.1.0"
