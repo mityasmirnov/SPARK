@@ -1,6 +1,8 @@
-# mityasmirnov/spark
+# SPARK
 
-**SPARK, the Stable Protein Aberration Recognition Kit**, is a Nextflow pipeline (nf-core template) with a Python library (`sparkprot`). It turns proteomics search-engine output (MaxQuant first; TMT and label-free) into a harmonised, quality-controlled protein matrix. It finds aberrant proteins with [PROTRIDER](https://github.com/mityasmirnov/PROTRIDER) and writes a clinical and a full result table: intensity, molar ppm and copies per cell beside z, p and fold change. It is to proteomics what DROP is to RNA-seq.
+**SPARK (Stable Protein Aberration Recognition Kit)** turns proteomics search-engine output into a quality-controlled gene-level protein matrix and finds aberrant proteins in individual samples.
+
+It is a Nextflow pipeline (nf-core template) with a Python library (`sparkprot`). It turns proteomics search-engine output (MaxQuant first; TMT and label-free) into a harmonised, quality-controlled protein matrix. It finds aberrant proteins with [PROTRIDER](https://github.com/mityasmirnov/PROTRIDER) and writes a clinical and a full result table: intensity, molar ppm and copies per cell beside z, p and fold change. It is to proteomics what DROP is to RNA-seq.
 
 ![SPARK metro map](docs/images/metro_map.svg)
 
@@ -8,58 +10,107 @@
 
 ![SPARK overview](docs/figures/spark_overview.png)
 
-## Pipeline steps
+## What it does
 
-1. Read the search output: MaxQuant `proteinGroups.txt` / `peptides.txt` into one common schema.
-2. Harmonise ids: an id-type detector, and a versioned map of Ensembl gene / transcript / protein, UniProt and HGNC.
-3. Assign protein groups to genes (lead gene with at least 2 razor + unique peptides; other rules optional).
-4. QC the search, the samples (incl. sex from the proteome), the proteins and the missingness; record detection x of n and missing-value flags.
-5. Compute absolute units: molar ppm (iBAQ) and copies per cell (histone proteomic ruler), raw and normalised.
-6. Call outliers with PROTRIDER (pinned fork). Optional callers: MixFit, limma, OmicsGMF, peptide outliers.
-7. Write the tables (clinical and full) and a [MultiQC](http://multiqc.info/) report.
+Available now (modules with tests):
+- reads MaxQuant `proteinGroups.txt` (TMT reporter intensities, MS1 iBAQ) into one common schema;
+- assigns protein groups to genes (lead gene with at least 2 razor + unique peptides);
+- records detection x of n per mix and flags aberrant missing values (MNAR);
+- computes molar ppm (iBAQ);
+- calls protein outliers with [PROTRIDER](https://github.com/mityasmirnov/PROTRIDER) (pinned fork);
+- writes a [MultiQC](https://multiqc.info) run report with software versions.
+
+Planned (scoped in [docs/DESIGN.md](docs/DESIGN.md)): copies per cell (proteomic ruler), the QC block, differential expression (limma), ORA / GSEA, MixFit, complexes, mitotyping, peptide outliers, label-free / DIA readers, clinical and full result tables.
+
+## Installation
+
+- **Pipeline:** Nextflow ≥ 25.10 and Java ≥ 17, plus Docker, Apptainer or conda. Nextflow fetches the pipeline itself.
+- **Containers (pinned):** `ghcr.io/mityasmirnov/sparkprot:0.1.0dev` and `ghcr.io/mityasmirnov/protrider:1f5ded2`. Their digests are listed in [CHANGELOG.md](CHANGELOG.md).
+- **Python library only:**
+
+```bash
+pip install "spark-proteomics @ git+https://github.com/mityasmirnov/SPARK@dev"   # Python >= 3.10
+sparkprot --help
+```
 
 ## Usage
 
 > [!NOTE]
-> If you are new to Nextflow and nf-core, see the [nf-core setup page](https://nf-co.re/docs/get_started/environment_setup/overview). Test your setup with `-profile test` before running on real data.
+> If you are new to Nextflow and nf-core, see the [nf-core setup page](https://nf-co.re/docs/get_started/environment_setup/overview).
 
-Prepare a sample sheet with one row per quantified sample (a TMT channel or a label-free run). The full column list is in [docs/usage.md](docs/usage.md).
+Quick start on the public test data (147 TMT 10-plex samples; about 10 minutes, about 24 GB memory for PROTRIDER):
 
 ```bash
-nextflow run mityasmirnov/spark \
-   -profile <docker/apptainer/conda> \
-   --input samplesheet.csv \
-   --outdir <OUTDIR>
+nextflow run mityasmirnov/spark -r dev -profile test,docker --outdir results
 ```
+
+Expected output: `results/sparkprot/paper.matrix.parquet` (9,855 genes x 147 samples), `paper.detection.parquet`, `paper.mnar.parquet`, `paper.ppm.parquet`, `paper.protrider/protrider_summary.csv`, and `results/multiqc/multiqc_report.html`.
+
+Your own data:
+
+```bash
+nextflow run mityasmirnov/spark -r dev -profile docker --input samplesheet.csv --outdir results
+```
+
+Python API, one stage at a time:
+
+```python
+import pandas as pd
+from sparkprot.io_maxquant import read_protein_groups
+from sparkprot.schema import validate_samples
+from sparkprot.rules import gene_matrix
+
+sheet = validate_samples(pd.read_csv("samplesheet.csv", dtype=str))
+search = read_protein_groups("proteinGroups.txt.gz", sheet, "paper")
+matrix = gene_matrix(search)          # genes x samples
+```
+
+The same stages are available as CLI subcommands: `sparkprot read | matrix | detection | mnar | absq | idmap`.
 
 > [!WARNING]
-> Give pipeline parameters on the command line or with `-params-file`. Custom config files (`-c`) can set anything **except parameters**; see the [nf-core docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).
+> Give pipeline parameters on the command line or with `-params-file`. Custom config files (`-c`) can set anything **except parameters**.
 
-## Python library
+## Inputs and outputs
 
-```bash
-pip install -e .        # Python >= 3.10
-python -m pytest -q     # synthetic data only
-```
+- **Input:** a sample sheet with one row per quantified sample (a TMT channel or a label-free run). Columns: `sample_id`, `search_id`, `search` (path to `proteinGroups.txt[.gz]`), `run_label`, `channel`; optional `mix`, `plex`, `batch_run`, `family`, `is_bridge`, `exclude`. Details: [docs/usage.md](docs/usage.md).
+- **Outputs:** one set of files per search under `<outdir>/sparkprot/`, plus the MultiQC report. Column dictionaries: [docs/output.md](docs/output.md).
 
-The test data are the pseudonymised proteomics-paper MaxQuant output in `tests/data/` plus a release asset; `python tests/fetch_testdata.py` downloads it.
+## Data sources
 
-## Credits
+| source | version / date | licence | what SPARK redistributes | link | citation |
+|---|---|---|---|---|---|
+| Proteomics-paper MaxQuant search, 147 fibroblast proteomes (test data) | 2026-12-09 export | redistributed with the data owner's permission | derived: pseudonymised `proteinGroups.txt` (sample names are study pseudonyms; no clinical data) in `tests/data/`, plus the full file and `peptides.txt` as a release asset | [tests/data/paper_tmt10](tests/data/paper_tmt10) | this repository |
+| Earlier proteomics-paper protein intensities | Zenodo record 4501904 | CC BY 4.0 | none (cited, downloaded on demand) | [doi:10.5281/zenodo.4501904](https://doi.org/10.5281/zenodo.4501904) | Zenodo record |
+| Ensembl gene / transcript / protein ↔ UniProt map and GTF | release 115 (default, configurable) | Ensembl: no restrictions on use | none (downloaded by `sparkprot idmap`) | [ensembl.org](https://www.ensembl.org/info/about/legal/disclaimer.html) | Ensembl |
+| UniProt accessions (through the Ensembl map) | with the Ensembl release | CC BY 4.0 | none | [uniprot.org](https://www.uniprot.org/help/license) | UniProt Consortium |
+| HGNC symbols | download date in the id-map manifest | HGNC data are freely available ([HGNC terms](https://www.genenames.org/about/)) | none | [genenames.org](https://www.genenames.org) | HGNC |
 
-mityasmirnov/spark was written by Dmitrii Smirnov.
+## Benchmarks
 
-## Citations
+Aggregation level (2026-12-09; 10-plex TMT fibroblast cohort, aggregate results only): keying the matrix by gene, transcript, protein or protein group gives the same detection of causal proteins in solved cases. UniProt keys lose 4 of 60 quantified causal genes. Gene is therefore the default. Figure, setup and numbers: [docs/benchmarks](docs/benchmarks/README.md).
 
-An extensive list of references for the tools used by the pipeline is in [`CITATIONS.md`](CITATIONS.md).
+## Citation
 
-This pipeline uses code and infrastructure developed and maintained by the [nf-core](https://nf-co.re) community, reused here under the [MIT license](https://github.com/nf-core/tools/blob/main/LICENSE).
+SPARK is not yet published. Please cite this repository ([CITATION.cff](CITATION.cff)) and the tools it runs.
 
-> **The nf-core framework for community-curated bioinformatics pipelines.**
->
-> Philip Ewels, Alexander Peltzer, Sven Fillinger, Harshil Patel, Johannes Alneberg, Andreas Wilm, Maxime Ulysse Garcia, Paolo Di Tommaso & Sven Nahnsen.
->
-> _Nat Biotechnol._ 2020 Feb 13. doi: [10.1038/s41587-020-0439-x](https://dx.doi.org/10.1038/s41587-020-0439-x).
+**References.** Every tool, method and dataset used is listed with its DOI in [CITATIONS.md](CITATIONS.md): MaxQuant, iBAQ, the proteomic ruler, PROTRIDER, MultiQC, Nextflow, nf-core and the container / packaging tools.
 
-## License
+This pipeline uses code and infrastructure developed and maintained by the [nf-core](https://nf-co.re) community, reused here under the [MIT license](https://github.com/nf-core/tools/blob/main/LICENSE):
 
-MIT.
+> Ewels P, Peltzer A, Fillinger S, Patel H, Alneberg J, Wilm A, Garcia MU, Di Tommaso P, Nahnsen S. The nf-core framework for community-curated bioinformatics pipelines. _Nat Biotechnol._ 2020. doi: [10.1038/s41587-020-0439-x](https://doi.org/10.1038/s41587-020-0439-x).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
+
+## Contributing and contact
+
+Issues and pull requests are welcome on GitHub; see [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). Run `ci/run_local_ci.sh` before opening a pull request.
+
+## Why the name
+
+A SPARK is what you look for in a dim proteome: the one protein that is suddenly missing or lit up.
+
+---
+
+Dmitrii Smirnov
