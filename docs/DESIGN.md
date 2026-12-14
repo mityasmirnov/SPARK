@@ -129,6 +129,8 @@ The cohort reference mostly flags proteins that are low in a whole mix, i.e. the
 |---|---|---|---|
 | `complexes` | complex scores on MixFit z (served) or any caller's z. Details below this table. | `pipelines/complexes/{scores,evidence,parity}.py` (a Python port with R parity), `rule_complex_mitotype.py` (served scorer), `attach_complex_calibration.py`, `complex_rule_optimise.py` / `attach_complex_call.py`, `Scripts/anomaly/complex_stability.py`, `complex_conditional_z.py` | planned |
 | `mitotype` | mitotyping, three layers, plus interpretation labels. Details below this table. | `pipelines/complexes/mitotyping.py` + `scaled_t_null.py` (the port of `src/mitotyping` R), served `rule_complex_mitotype.py` | planned |
+| `de` | **differential expression, group vs group** (owner 2026-12-13: many users want DE): limma with empirical-Bayes moderation on the log2 gene matrix; design from sample-sheet columns (`condition`, optional covariates such as `batch_run` / `mix`); contrasts given in a contrasts sheet; BH; outputs log2FC (+ FC % beside it), moderated t, p, padj per contrast; volcano + MA plot into MultiQC. Run as published through an R conda env (Bioconductor `limma`); a Python port only after parity and the owner's decision. Distinct from `callers.limma` (one-vs-rest outlier calling) | new; R `limma` as published | planned |
+| `enrichment` | **ORA and GSEA** on any ranked or selected gene list (DE contrasts, a sample's outliers, complex members): ORA = hypergeometric test against the quantified-gene universe (never the genome), BH; GSEA = preranked (fgsea, as published, R conda env) on the moderated t or z. Gene sets: MSigDB Hallmark / GO, CORUM, MitoCarta pathways from the same frozen registry as `complexes` | new | planned |
 
 The `complexes` module covers:
 - **Sources:** CORUM, Complex Portal and MitoCarta memberships from a frozen, versioned registry. An empty complex map fails closed.
@@ -277,6 +279,15 @@ REPORT + ACCEPTANCE + PROVENANCE
 - **Resources:** PROTRIDER seeds are the heavy step (≤ 8 cpus; memory label).
 - **Layout:** nf-core-like, no nf-core tooling dependency at first.
 - **CI:** none by default (no GitHub Actions unless Dima asks).
+
+### 6.1 nf-core module plan (owner 2026-12-13: "the main thing is correct nf-core")
+Each method above becomes one local module (`modules/local/<tool>/<subcommand>`) with a `stub:` block, the `versions` topic, `ext.args`, an `environment.yml`, a pinned container and nf-test (real + stub). Scope lives in this document first; then module, test and docs, one at a time, in this order:
+1. done: `SPARKPROT_READ`, `SPARKPROT_MATRIX`, `SPARKPROT_DETECTION`, `SPARKPROT_MNAR`, `SPARKPROT_ABSQ`, `PROTRIDER_FIT` (2026-12-13);
+2. `LIMMA_DE` (+ contrasts sheet schema), `ENRICHMENT_ORA`, `ENRICHMENT_GSEA`;
+3. `MIXFIT`, `COMPLEXES_SCORE`, `MITOTYPE`;
+4. `PEPTIDES_OUTLIER` (needs the peptides reader);
+5. QC block as MultiQC custom content; subworkflows `INGEST`, `QC`, `CALLERS`, `DOWNSTREAM`.
+Colours: every proteomics line of the metro map is in the red-orange family (protein `#d4572a`, callers `#9a3412`), QC grey; blue only where RNA enters.
 
 ## 7. Delivery order
 1. **Done:** schema, MaxQuant reader, gene rules (parity passed: 10,115 genes × 1,101 channels, differences only at the reference's 6-digit rounding), detection, MNAR class.

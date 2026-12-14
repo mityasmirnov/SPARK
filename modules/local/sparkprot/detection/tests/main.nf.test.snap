@@ -1,0 +1,62 @@
+{
+    "paper tmt10 - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.detection.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    [
+                        "SPARKPROT_DETECTION",
+                        "sparkprot",
+                        "0.1.0.dev0"
+                    ]
+                ],
+                "detection": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.detection.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_DETECTION",
+                        "sparkprot",
+                        "0.1.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-13T15:00:20.535211397",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    },
+    "paper tmt10": {
+        "content": [
+            "paper.detection.parquet",
+            {
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_DETECTION",
+                        "sparkprot",
+                        "0.1.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-13T15:00:09.415790165",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

@@ -1,0 +1,99 @@
+{
+    "paper tmt10 - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        [
+                            "protrider_summary.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                        ]
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "protrider_summary.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "2": [
+                    [
+                        "PROTRIDER_FIT",
+                        "protrider",
+                        "0.1.dev224+g1f5ded2f9"
+                    ]
+                ],
+                "results": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        [
+                            "protrider_summary.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                        ]
+                    ]
+                ],
+                "summary": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "protrider_summary.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_protrider": [
+                    [
+                        "PROTRIDER_FIT",
+                        "protrider",
+                        "0.1.dev224+g1f5ded2f9"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-13T15:32:04.397713946",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    },
+    "paper tmt10": {
+        "content": [
+            [
+                "additional_info.csv",
+                "config.yaml",
+                "fc.csv",
+                "fit_parameters.csv",
+                "grid_search_results.csv",
+                "log2fc.csv",
+                "model.pt",
+                "output.csv",
+                "processed_input.csv",
+                "protrider_summary.csv",
+                "pvals.csv",
+                "pvals_adj.csv",
+                "pvals_one_sided.csv",
+                "residuals.csv",
+                "train_losses.csv",
+                "zscores.csv"
+            ],
+            {
+                "versions_protrider": [
+                    [
+                        "PROTRIDER_FIT",
+                        "protrider",
+                        "0.1.dev224+g1f5ded2f9"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-13T15:36:05.82727625",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

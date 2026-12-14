@@ -1,0 +1,86 @@
+{
+    "paper tmt10 - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.matrix.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.genes.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "2": [
+                    [
+                        "SPARKPROT_MATRIX",
+                        "sparkprot",
+                        "0.1.0.dev0"
+                    ]
+                ],
+                "genes": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.genes.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "matrix": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.matrix.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_MATRIX",
+                        "sparkprot",
+                        "0.1.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-13T15:00:41.275557968",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    },
+    "paper tmt10": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "paper"
+                    },
+                    "paper.genes.tsv:md5,c8f6c6311b3904d3f6dc1aa27fcfcb7d"
+                ]
+            ],
+            "paper.matrix.parquet",
+            {
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_MATRIX",
+                        "sparkprot",
+                        "0.1.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-13T15:00:32.53173318",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

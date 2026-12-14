@@ -1,0 +1,3 @@
+sample_id,search_id,search,run_label,channel,mix,plex
+s1,demo,proteinGroups.txt,A,1,A,10
+s2,demo,proteinGroups.txt,A,2,A,10

@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use SPARK, please cite it as below."
+title: "SPARK: Stable Protein Aberration Recognition Kit"
+type: software
+authors:
+  - family-names: Smirnov
+    given-names: Dmitrii
+license: MIT
+repository-code: "https://github.com/mityasmirnov/SPARK"
+version: "0.1.0dev"
+date-released: "2026-12-14"
+keywords:
+  - proteomics
+  - outlier detection
+  - nextflow
+  - nf-core
+  - rare disease
+references:
+  - type: software
+    title: PROTRIDER
+    repository-code: "https://github.com/gagneurlab/PROTRIDER"
+  - type: article
+    title: "The nf-core framework for community-curated bioinformatics pipelines"
+    doi: 10.1038/s41587-020-0439-x
