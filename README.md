@@ -25,7 +25,16 @@ Planned (scoped in [docs/DESIGN.md](docs/DESIGN.md)): copies per cell (proteomic
 ## Installation
 
 - **Pipeline:** Nextflow ≥ 25.10 and Java ≥ 17, plus Docker, Apptainer or conda. Nextflow fetches the pipeline itself.
-- **Containers (pinned):** `ghcr.io/mityasmirnov/sparkprot:0.1.0dev` and `ghcr.io/mityasmirnov/protrider:1f5ded2`. Their digests are listed in [CHANGELOG.md](CHANGELOG.md).
+- **Containers (pinned):** `ghcr.io/mityasmirnov/sparkprot:0.1.0dev` (public) and `ghcr.io/mityasmirnov/protrider:1f5ded2`. Their digests are listed in [CHANGELOG.md](CHANGELOG.md).
+  The PROTRIDER image is not public yet (it will be once the PROTRIDER fork is released). Until then, use either of these:
+  - build it locally once (about 2 GB, CPU torch), then run with `-profile docker` as usual:
+
+    ```bash
+    git clone -b dev https://github.com/mityasmirnov/SPARK && cd SPARK
+    docker build -f docker/protrider.Dockerfile -t ghcr.io/mityasmirnov/protrider:1f5ded2 docker
+    ```
+
+  - or run with `-profile conda`: every module, PROTRIDER included, then installs from its `environment.yml` (the public PROTRIDER fork at the pinned commit).
 - **Python library only:**
 
 ```bash
