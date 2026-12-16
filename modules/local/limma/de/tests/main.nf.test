@@ -1,0 +1,52 @@
+nextflow_process {
+
+    name "Test Process LIMMA_DE"
+    script "../main.nf"
+    process "LIMMA_DE"
+    tag "modules"
+    tag "modules_local"
+    tag "limma"
+    tag "limma/de"
+
+    test("synthetic two groups with planted effects and a batch covariate") {
+        when {
+            process {
+                """
+                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/de_synth/matrix.tsv", checkIfExists: true) ]
+                input[1] = file("${projectDir}/tests/data/de_synth/samplesheet.csv", checkIfExists: true)
+                input[2] = file("${projectDir}/tests/data/de_synth/contrasts.csv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def rows = path(process.out.de[0][1]).readLines().drop(1).collect { it.split("\t") }
+            def sig = { c, dir -> rows.findAll { it[0] == c && (it[7] as double) < 0.05 && ((it[2] as double) * dir) > 0 }.collect { it[1] } as Set }
+            assertAll(
+                { assert process.success },
+                { assert (0..9).collect { String.format("G%03d", it) }.every { it in sig("patient_vs_control", -1) } },
+                { assert (10..19).collect { String.format("G%03d", it) }.every { it in sig("patient_vs_control_batch", 1) } },
+                { assert (sig("patient_vs_control_batch", -1) + sig("patient_vs_control_batch", 1)).size() <= 22 },
+                { assert snapshot(rows.size(), process.out.findAll { key, val -> key.startsWith("versions") }).match() }
+            )
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/de_synth/matrix.tsv", checkIfExists: true) ]
+                input[1] = file("${projectDir}/tests/data/de_synth/samplesheet.csv", checkIfExists: true)
+                input[2] = file("${projectDir}/tests/data/de_synth/contrasts.csv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}

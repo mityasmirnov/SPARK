@@ -6,22 +6,22 @@
                     "protrider": "0.1.dev224+g1f5ded2f9"
                 },
                 "SPARKPROT_ABSQ": {
-                    "sparkprot": "0.2.0"
+                    "sparkprot": "0.3.0.dev0"
                 },
                 "SPARKPROT_DETECTION": {
-                    "sparkprot": "0.2.0"
+                    "sparkprot": "0.3.0.dev0"
                 },
                 "SPARKPROT_MATRIX": {
-                    "sparkprot": "0.2.0"
+                    "sparkprot": "0.3.0.dev0"
                 },
                 "SPARKPROT_MNAR": {
-                    "sparkprot": "0.2.0"
+                    "sparkprot": "0.3.0.dev0"
                 },
                 "SPARKPROT_READ": {
-                    "sparkprot": "0.2.0"
+                    "sparkprot": "0.3.0.dev0"
                 },
                 "Workflow": {
-                    "mityasmirnov/spark": "v0.2.0"
+                    "mityasmirnov/spark": "v0.3.0dev"
                 }
             },
             [
@@ -59,6 +59,7 @@
                 "sparkprot/paper.detection.parquet",
                 "sparkprot/paper.genes.tsv",
                 "sparkprot/paper.matrix.parquet",
+                "sparkprot/paper.matrix.tsv.gz",
                 "sparkprot/paper.mnar.parquet",
                 "sparkprot/paper.ppm.parquet",
                 "sparkprot/paper.search",
@@ -88,6 +89,7 @@
                 "paper.detection.parquet:md5,9e3100652f93c3c3e7e1d95c15dd02fc",
                 "paper.genes.tsv:md5,c8f6c6311b3904d3f6dc1aa27fcfcb7d",
                 "paper.matrix.parquet:md5,0ac8823c4b8450e708eeb7f9f0c138e2",
+                "paper.matrix.tsv.gz:md5,7fbc3c4b5c9b8f2c850b026d9aa18b1e",
                 "paper.mnar.parquet:md5,bcd40dd4385d6da71a0f21b1eb2f7b06",
                 "paper.ppm.parquet:md5,79cc8baa3ebbc3a3d388b78f88e2b213",
                 "X.parquet:md5,2bd8a02ea880a3ef9b07ad3789159b40",
@@ -96,7 +98,7 @@
                 "ms1.parquet:md5,d142285ced417518d6e47f495f53aa13"
             ]
         ],
-        "timestamp": "2026-12-16T17:44:12.327094454",
+        "timestamp": "2026-12-16T18:49:09.630611505",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

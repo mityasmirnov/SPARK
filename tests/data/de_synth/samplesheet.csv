@@ -1,0 +1,13 @@
+sample_id,condition,batch_run
+S00,control,b1
+S01,control,b2
+S02,control,b1
+S03,control,b2
+S04,control,b1
+S05,control,b2
+S06,patient,b1
+S07,patient,b2
+S08,patient,b1
+S09,patient,b2
+S10,patient,b1
+S11,patient,b2

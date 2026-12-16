@@ -1,0 +1,3 @@
+contrast_id,variable,reference,target,covariates
+patient_vs_control,condition,control,patient,
+patient_vs_control_batch,condition,control,patient,batch_run

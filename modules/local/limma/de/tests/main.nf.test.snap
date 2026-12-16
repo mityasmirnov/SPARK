@@ -1,0 +1,50 @@
+{
+    "stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.de.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    "versions.yml:md5,a07060a3921d51f301a9323ef2738fc0"
+                ],
+                "de": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.de.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_limma": [
+                    "versions.yml:md5,a07060a3921d51f301a9323ef2738fc0"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-16T18:16:25.039240314",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    },
+    "synthetic two groups with planted effects and a batch covariate": {
+        "content": [
+            400,
+            {
+                "versions_limma": [
+                    "versions.yml:md5,a75e77d160dc05f5e288990948e17924"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-16T18:16:47.915227399",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

@@ -58,7 +58,7 @@ template:
     harmonisation, QC and protein outlier detection (PROTRIDER) from search-engine
     output to clinical tables"
   author: Dmitrii Smirnov
-  version: 0.2.0
+  version: 0.3.0dev
   force: true
   outdir: .
   skip_features:

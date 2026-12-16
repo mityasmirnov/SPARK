@@ -18,6 +18,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 - [PROTRIDER](#protrider): protein outlier calls
 - [Complexes and mitotyping](#complexes-and-mitotyping): complex scores and mitotypes (optional)
 - [Gene-set enrichment](#gene-set-enrichment): ORA and GSEA per sample (optional)
+- [Differential expression](#differential-expression): limma per contrast (optional)
 - [MultiQC](#multiqc): run report with software versions
 - [Pipeline information](#pipeline-information): run metrics
 
@@ -59,6 +60,12 @@ Written when `--gene_sets` is given.
 
 - `<outdir>/sparkprot/<search_id>.ora.tsv`: ORA per sample and direction (down / up): gene set, set size within the tested genes, number of outliers, overlap, expected overlap, fold enrichment, hypergeometric p, Benjamini-Hochberg adjusted p (per sample and direction), overlapping genes.
 - `<outdir>/fgsea/<search_id>.gsea.tsv`: preranked GSEA per sample on PROTRIDER z (fgsea): gene set, p, adjusted p, ES, NES, size, leading-edge genes.
+
+### Differential expression
+
+Written when `--contrasts` is given.
+
+- `<outdir>/limma/<search_id>.de.tsv`: one row per contrast and protein: log2 fold change, fold change in % (`fc_pct`, change against the reference group), mean log2 intensity, moderated t, p, Benjamini-Hochberg adjusted p (within the contrast), and the number of samples with a value in each group.
 
 ### MultiQC
 

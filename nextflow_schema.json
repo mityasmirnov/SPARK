@@ -201,6 +201,22 @@
                     "fa_icon": "fas fa-file"
                 }
             }
+        },
+        "de_options": {
+            "title": "Differential expression",
+            "type": "object",
+            "fa_icon": "fas fa-balance-scale",
+            "description": "Optional group-vs-group differential expression with limma. Runs when --contrasts is given.",
+            "properties": {
+                "contrasts": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Contrasts sheet: contrast_id, variable (a sample-sheet column), reference, target and optional covariates (sample-sheet columns, ';'-separated).",
+                    "fa_icon": "fas fa-file"
+                }
+            }
         }
     },
     "allOf": [
@@ -215,6 +231,9 @@
         },
         {
             "$ref": "#/$defs/enrichment_options"
+        },
+        {
+            "$ref": "#/$defs/de_options"
         },
         {
             "$ref": "#/$defs/generic_options"

@@ -20,9 +20,17 @@
                 ],
                 "2": [
                     [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.matrix.tsv.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
+                "3": [
+                    [
                         "SPARKPROT_MATRIX",
                         "sparkprot",
-                        "0.2.0"
+                        "0.3.0.dev0"
                     ]
                 ],
                 "genes": [
@@ -41,16 +49,24 @@
                         "paper.matrix.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
+                "matrix_tsv": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.matrix.tsv.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
+                    ]
+                ],
                 "versions_sparkprot": [
                     [
                         "SPARKPROT_MATRIX",
                         "sparkprot",
-                        "0.2.0"
+                        "0.3.0.dev0"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-16T17:34:51.225808679",
+        "timestamp": "2026-12-16T18:39:06.232314317",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"
@@ -72,12 +88,12 @@
                     [
                         "SPARKPROT_MATRIX",
                         "sparkprot",
-                        "0.2.0"
+                        "0.3.0.dev0"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-16T17:34:40.865871799",
+        "timestamp": "2026-12-16T18:38:56.374437457",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

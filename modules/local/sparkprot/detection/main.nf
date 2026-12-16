@@ -4,7 +4,7 @@ process SPARKPROT_DETECTION {
 
     conda "${moduleDir}/environment.yml"
     // ponytail: image built locally from docker/Dockerfile until it is published to a registry
-    container "ghcr.io/mityasmirnov/sparkprot:0.2.0"
+    container "ghcr.io/mityasmirnov/sparkprot:0.3.0dev"
 
     input:
     tuple val(meta), path(matrix)

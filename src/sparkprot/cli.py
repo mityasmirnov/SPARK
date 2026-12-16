@@ -21,7 +21,7 @@ def version() -> str:
     try:
         return _pkg_version("spark-proteomics")
     except Exception:  # running from a source tree without install
-        return "0.2.0"
+        return "0.3.0.dev0"
 
 
 def read_sheet(path) -> pd.DataFrame:
@@ -61,8 +61,11 @@ def cmd_read(a):
 
 def cmd_matrix(a):
     s = load_search(a.search)
-    _matrix_out(rules.gene_matrix(s, a.rule), a.out)
+    M = rules.gene_matrix(s, a.rule)
+    _matrix_out(M, a.out)
     write_table(rules.gene_meta(s, a.rule), a.meta)
+    if a.tsv:  # plain-text copy for R steps (limma): genes x samples, linear intensity, empty = missing
+        M.rename_axis("gene").to_csv(a.tsv, sep="\t", na_rep="")
 
 
 def cmd_detection(a):
@@ -141,7 +144,8 @@ def main(argv=None):
 
     m = sub.add_parser("matrix", help="search -> gene x sample intensity matrix + gene meta")
     m.add_argument("--search", required=True); m.add_argument("--rule", default=rules.DEFAULT_RULE)
-    m.add_argument("--out", required=True); m.add_argument("--meta", required=True); m.set_defaults(f=cmd_matrix)
+    m.add_argument("--out", required=True); m.add_argument("--meta", required=True)
+    m.add_argument("--tsv", help="also write the matrix as TSV(.gz) for R steps"); m.set_defaults(f=cmd_matrix)
 
     d = sub.add_parser("detection", help="matrix -> detection x of n per (gene, sample)")
     d.add_argument("--matrix", required=True); d.add_argument("--samplesheet", required=True)

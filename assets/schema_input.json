@@ -103,6 +103,16 @@
                 "meta": [
                     "exclude"
                 ]
+            },
+            "condition": {
+                "type": [
+                    "string",
+                    "integer"
+                ],
+                "meta": [
+                    "condition"
+                ],
+                "errorMessage": "condition: the sample's group for differential expression (used by --contrasts)"
             }
         },
         "required": [

@@ -13,6 +13,7 @@ include { PROTRIDER_FIT          } from '../modules/local/protrider/fit/main'
 include { SPARKPROT_COMPLEXES    } from '../modules/local/sparkprot/complexes/main'
 include { SPARKPROT_ORA          } from '../modules/local/sparkprot/ora/main'
 include { FGSEA_PRERANKED        } from '../modules/local/fgsea/preranked/main'
+include { LIMMA_DE               } from '../modules/local/limma/de/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -54,6 +55,11 @@ workflow SPARK {
             params.mito_groups     ? channel.value(file(params.mito_groups, checkIfExists: true))     : channel.value([]),
             params.gene_to_pathway ? channel.value(file(params.gene_to_pathway, checkIfExists: true)) : channel.value([])
         )
+    }
+
+    // Differential expression, group vs group (optional: runs when a contrasts sheet is given; groups / covariates are sample-sheet columns)
+    if (params.contrasts) {
+        LIMMA_DE(SPARKPROT_MATRIX.out.matrix_tsv, ch_sheet, channel.value(file(params.contrasts, checkIfExists: true)))
     }
 
     // Gene-set enrichment of the PROTRIDER results (optional: runs when a GMT is given): ORA of each sample's outliers, preranked GSEA on z

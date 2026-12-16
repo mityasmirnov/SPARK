@@ -3,7 +3,7 @@ process SPARKPROT_COMPLEXES {
     label 'process_medium'
 
     conda "${moduleDir}/environment.yml"
-    container "ghcr.io/mityasmirnov/sparkprot:0.2.0"
+    container "ghcr.io/mityasmirnov/sparkprot:0.3.0dev"
 
     input:
     tuple val(meta), path(scores)        // protrider_summary.csv or a gene-score table

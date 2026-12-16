@@ -8,12 +8,12 @@
                     [
                         "SPARKPROT_COMPLEXES",
                         "sparkprot",
-                        "0.2.0"
+                        "0.3.0.dev0"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-16T17:33:39.950885735",
+        "timestamp": "2026-12-16T18:37:27.133517224",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"
@@ -42,7 +42,7 @@
                     [
                         "SPARKPROT_COMPLEXES",
                         "sparkprot",
-                        "0.2.0"
+                        "0.3.0.dev0"
                     ]
                 ],
                 "evidence": [
@@ -65,12 +65,12 @@
                     [
                         "SPARKPROT_COMPLEXES",
                         "sparkprot",
-                        "0.2.0"
+                        "0.3.0.dev0"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-16T17:33:53.315011885",
+        "timestamp": "2026-12-16T18:37:46.729338867",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"
