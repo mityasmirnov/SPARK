@@ -20,6 +20,9 @@ graph LR
     subgraph callers [Outlier calling]
         protrider[PROTRIDER]
     end
+    subgraph downstream [Downstream]
+        complexes[complexes and mitotyping]
+    end
     subgraph report [Report]
         multiqc[MultiQC]
     end
@@ -28,7 +31,6 @@ graph LR
         p2[copies per cell]
         p3[peptide outliers]
         p4[MixFit]
-        p5[complexes and mitotyping]
         p6[DE, ORA and GSEA]
     end
     search -->|protein,qc,caller| read
@@ -40,9 +42,9 @@ graph LR
     detection -->|qc| multiqc
     mnar -->|qc| multiqc
     absq -->|protein| multiqc
-    protrider -->|caller| multiqc
+    protrider -->|caller| complexes
+    complexes -->|caller| multiqc
     p1 -->|planned| p2
     p2 -->|planned| p3
     p3 -->|planned| p4
-    p4 -->|planned| p5
-    p5 -->|planned| p6
+    p4 -->|planned| p6

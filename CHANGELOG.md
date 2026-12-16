@@ -9,6 +9,9 @@ Initial release of mityasmirnov/spark, created with the [nf-core](https://nf-co.
 
 ### `Added`
 
+- Complex scores and mitotyping (`sparkprot complexes`, module `SPARKPROT_COMPLEXES`, optional `--complex_membership` / `--mito_groups` / `--gene_to_pathway`), ported from the cowrd Python port of the published R code.
+- External readers (`sparkprot.io_external`): Spectronaut wide, DIA-NN pg_matrix, MaxQuant LFQ.
+
 - `sparkprot` Python library and CLI (`read`, `matrix`, `detection`, `mnar`, `absq`, `idmap`).
 - Local modules `SPARKPROT_READ`, `SPARKPROT_MATRIX`, `SPARKPROT_DETECTION`, `SPARKPROT_MNAR`, `SPARKPROT_ABSQ` with nf-test (real + stub).
 - Sample sheet schema (one row per quantified sample), test profile on public pseudonymised TMT 10-plex data, Dockerfile, metro map, local CI script (`ci/run_local_ci.sh`).

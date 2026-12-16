@@ -16,6 +16,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 - [Missing values](#missing-values): aberrant missing values and near-absent proteins
 - [Absolute units](#absolute-units): molar ppm (iBAQ)
 - [PROTRIDER](#protrider): protein outlier calls
+- [Complexes and mitotyping](#complexes-and-mitotyping): complex scores and mitotypes (optional)
 - [MultiQC](#multiqc): run report with software versions
 - [Pipeline information](#pipeline-information): run metrics
 
@@ -43,6 +44,13 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 ### PROTRIDER
 
 - `<outdir>/protrider/<search_id>.protrider/`: the PROTRIDER output directory. Key file: `protrider_summary.csv`, one row per (sample, protein) with the observed and expected log intensity (natural log), z score, p value, Benjamini-Yekutieli adjusted p value, fold change and the outlier call; plus the run's `config.yaml`, fit parameters and training losses. The settings come from `--protrider_config`.
+
+### Complexes and mitotyping
+
+Written when `--complex_membership` is given.
+
+- `<outdir>/sparkprot/<search_id>.complexes.parquet`: one row per (sample, complex or mito group, score type): member-based complex scores (abundance, co-complex log-ratio, Complexome-style), their null-based p values and the mitotype roll-ups (pathway, L1 / L2 levels).
+- `<outdir>/sparkprot/<search_id>.complexes_members.parquet`: the member proteins behind each complex score.
 
 ### MultiQC
 
