@@ -12,4 +12,4 @@ dependencies:
   - scipy
   - pip
   - pip:
-      - "spark-proteomics @ git+https://github.com/mityasmirnov/SPARK@97b3a6402ad6c59f8308b66f29124029bc18740b"
+      - "spark-proteomics @ git+https://github.com/mityasmirnov/SPARK@8a9563efeabccc91af4bc23f442706f960c23dbc"
