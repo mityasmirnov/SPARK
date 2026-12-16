@@ -6,6 +6,8 @@ It is a Nextflow pipeline (nf-core template) with a Python library (`sparkprot`)
 
 ![SPARK metro map](docs/images/metro_map.svg)
 
+_Metro map: available steps in colour, planned modules in grey. The overview schema below shows the full design._
+
 > **Status: in development.** Read, gene matrix, detection, missing values and molar ppm run as Nextflow modules (tested with nf-test). PROTRIDER, QC and the result tables are being added; see [docs/NFCORE_AUDIT.md](docs/NFCORE_AUDIT.md) and [docs/DESIGN.md](docs/DESIGN.md).
 
 ![SPARK overview](docs/figures/spark_overview.png)
@@ -53,7 +55,7 @@ Quick start on the public test data (147 TMT 10-plex samples; about 10 minutes, 
 nextflow run mityasmirnov/spark -r dev -profile test,docker --outdir results
 ```
 
-Expected output: `results/sparkprot/paper.matrix.parquet` (9,855 genes x 147 samples), `paper.detection.parquet`, `paper.mnar.parquet`, `paper.ppm.parquet`, `paper.protrider/protrider_summary.csv`, and `results/multiqc/multiqc_report.html`.
+Expected output: `results/sparkprot/paper.matrix.parquet` (9,855 genes x 147 samples), `paper.detection.parquet`, `paper.mnar.parquet`, `paper.ppm.parquet`, `results/protrider/paper.protrider/protrider_summary.csv`, and `results/multiqc/multiqc_report.html`.
 
 Your own data:
 
@@ -82,7 +84,7 @@ The same stages are available as CLI subcommands: `sparkprot read | matrix | det
 ## Inputs and outputs
 
 - **Input:** a sample sheet with one row per quantified sample (a TMT channel or a label-free run). Columns: `sample_id`, `search_id`, `search` (path to `proteinGroups.txt[.gz]`), `run_label`, `channel`; optional `mix`, `plex`, `batch_run`, `family`, `is_bridge`, `exclude`. Details: [docs/usage.md](docs/usage.md).
-- **Outputs:** one set of files per search under `<outdir>/sparkprot/`, plus the MultiQC report. Column dictionaries: [docs/output.md](docs/output.md).
+- **Outputs:** one set of files per search under `<outdir>/sparkprot/` and `<outdir>/protrider/`, plus the MultiQC report. Column dictionaries: [docs/output.md](docs/output.md).
 
 ## Data sources
 

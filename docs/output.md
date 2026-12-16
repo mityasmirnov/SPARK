@@ -8,13 +8,14 @@ The directories listed below will be created in the results directory after the 
 
 ## Pipeline overview
 
-The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data with these steps. Every step writes to `<outdir>/sparkprot/`, one set of files per search (`<search_id>.*`).
+The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data with these steps. The sparkprot steps write to `<outdir>/sparkprot/` and PROTRIDER to `<outdir>/protrider/`, one set of files per search (`<search_id>.*`).
 
 - [Read](#read): MaxQuant protein groups into the SPARK schema
 - [Gene matrix](#gene-matrix): protein groups assigned to genes (lead gene with at least 2 razor + unique peptides)
 - [Detection](#detection): detection x of n per gene and sample
 - [Missing values](#missing-values): aberrant missing values and near-absent proteins
 - [Absolute units](#absolute-units): molar ppm (iBAQ)
+- [PROTRIDER](#protrider): protein outlier calls
 - [MultiQC](#multiqc): run report with software versions
 - [Pipeline information](#pipeline-information): run metrics
 
@@ -38,6 +39,10 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 ### Absolute units
 
 - `<search_id>.ppm.parquet`: molar ppm, genes x samples: 1e6 x (intensity / iBAQ peptides) / sum over genes. Copies per cell (histone proteomic ruler) need the id map and follow.
+
+### PROTRIDER
+
+- `<outdir>/protrider/<search_id>.protrider/`: the PROTRIDER output directory. Key file: `protrider_summary.csv`, one row per (sample, protein) with the observed and expected log intensity (natural log), z score, p value, Benjamini-Yekutieli adjusted p value, fold change and the outlier call; plus the run's `config.yaml`, fit parameters and training losses. The settings come from `--protrider_config`.
 
 ### MultiQC
 

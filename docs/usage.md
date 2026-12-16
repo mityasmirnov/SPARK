@@ -28,6 +28,8 @@ Give a sample sheet (CSV or TSV) with one row per quantified sample: a TMT repor
 | `is_bridge` | no  | `true` for bridge / reference channels |
 | `exclude`   | no  | `true` to keep a sample out of the matrix |
 
+Outlier calling uses PROTRIDER with the settings in `--protrider_config` (YAML; default `assets/protrider_config.yml`, PROTRIDER's defaults on CPU). Input, output and the gene id column are set by the pipeline. PROTRIDER needs memory: about 24 GB for 147 samples x 10,000 proteins.
+
 An [example sample sheet](../assets/samplesheet.csv) is provided with the pipeline. The test profile uses a public, pseudonymised 147-sample TMT 10-plex search ([tests/data/paper_tmt10](../tests/data/paper_tmt10)).
 
 ## Running the pipeline

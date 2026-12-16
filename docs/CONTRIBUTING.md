@@ -156,4 +156,8 @@ If you update images or graphics, follow the nf-core [style guidelines](https://
 
 ## Pipeline specific contribution guidelines
 
-<!-- TODO nf-core: Add any pipeline specific contribution guidelines here, such as coding styles, procedures, checklists etc. -->
+SPARK-specific rules:
+
+- Every pipeline step is a local module that calls one `sparkprot` subcommand (or one external tool), with a `stub:` block, the `versions` topic, `ext.args` and nf-test (real + stub) using public or synthetic data only.
+- Run `ci/run_local_ci.sh` before opening a pull request (pytest, `nf-core pipelines lint`, nf-test with Docker).
+- Never commit sample, person or proteome ids beyond the pseudonymised public test data, patient-level data, internal paths, hostnames or credentials.
