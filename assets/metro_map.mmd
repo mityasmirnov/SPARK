@@ -22,6 +22,7 @@ graph LR
     end
     subgraph downstream [Downstream]
         complexes[complexes and mitotyping]
+        enrich[ORA and GSEA]
     end
     subgraph report [Report]
         multiqc[MultiQC]
@@ -31,7 +32,7 @@ graph LR
         p2[copies per cell]
         p3[peptide outliers]
         p4[MixFit]
-        p6[DE, ORA and GSEA]
+        p6[differential expression]
     end
     search -->|protein,qc,caller| read
     read -->|protein,qc,caller| matrix
@@ -43,7 +44,8 @@ graph LR
     mnar -->|qc| multiqc
     absq -->|protein| multiqc
     protrider -->|caller| complexes
-    complexes -->|caller| multiqc
+    complexes -->|caller| enrich
+    enrich -->|caller| multiqc
     p1 -->|planned| p2
     p2 -->|planned| p3
     p3 -->|planned| p4

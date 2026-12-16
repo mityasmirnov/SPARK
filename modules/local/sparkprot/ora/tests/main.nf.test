@@ -1,0 +1,47 @@
+nextflow_process {
+
+    name "Test Process SPARKPROT_ORA"
+    script "../main.nf"
+    process "SPARKPROT_ORA"
+    tag "modules"
+    tag "modules_local"
+    tag "sparkprot/ora"
+
+    test("synthetic planted sets") {
+        when {
+            process {
+                """
+                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/enrichment_synth/protrider_summary.csv", checkIfExists: true) ]
+                input[1] = file("${projectDir}/tests/data/enrichment_synth/sets.gmt", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def t = path(process.out.ora[0][1]).readLines()
+            assertAll(
+                { assert process.success },
+                { assert t.any { it.startsWith("S1") && it.contains("SET_DOWN") } },
+                { assert t.any { it.startsWith("S2") && it.contains("SET_UP") } },
+                { assert snapshot(path(process.out.ora[0][1]).readLines().size(), process.out.findAll { key, val -> key.startsWith("versions") }).match() }
+            )
+        }
+    }
+
+    test("synthetic planted sets - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/enrichment_synth/protrider_summary.csv", checkIfExists: true) ]
+                input[1] = file("${projectDir}/tests/data/enrichment_synth/sets.gmt", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}

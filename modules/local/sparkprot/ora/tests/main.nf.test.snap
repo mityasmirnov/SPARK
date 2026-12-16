@@ -1,0 +1,62 @@
+{
+    "synthetic planted sets - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.ora.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    [
+                        "SPARKPROT_ORA",
+                        "sparkprot",
+                        "0.2.0.dev0"
+                    ]
+                ],
+                "ora": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.ora.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_ORA",
+                        "sparkprot",
+                        "0.2.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-16T16:55:59.846664378",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    },
+    "synthetic planted sets": {
+        "content": [
+            7,
+            {
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_ORA",
+                        "sparkprot",
+                        "0.2.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-16T17:05:49.41490582",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

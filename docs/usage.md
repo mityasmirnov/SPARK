@@ -32,6 +32,8 @@ Outlier calling uses PROTRIDER with the settings in `--protrider_config` (YAML; 
 
 Complex scores and mitotyping run after PROTRIDER when `--complex_membership` is given (a table with `geneID`, `COMPLEX`, `N_subunits`, e.g. built from CORUM), optionally with `--mito_groups` (same format, e.g. MitoCarta) and `--gene_to_pathway` (`Gene`, `Pathway`). The gene key must match the protein matrix (unversioned Ensembl gene id). SPARK does not ship these reference tables; check their licences.
 
+Gene-set enrichment runs when `--gene_sets` is given (a GMT file with the same gene key as the protein matrix): ORA of each sample's outliers (down and up separately; the universe is the genes tested in that sample, never the genome) and preranked GSEA (fgsea) on each sample's PROTRIDER z. SPARK does not ship gene sets; check their licences (e.g. MSigDB).
+
 An [example sample sheet](../assets/samplesheet.csv) is provided with the pipeline. The test profile uses a public, pseudonymised 147-sample TMT 10-plex search ([tests/data/paper_tmt10](../tests/data/paper_tmt10)).
 
 ## Running the pipeline

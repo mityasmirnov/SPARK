@@ -185,6 +185,22 @@
                     "fa_icon": "fas fa-file"
                 }
             }
+        },
+        "enrichment_options": {
+            "title": "Gene-set enrichment",
+            "type": "object",
+            "fa_icon": "fas fa-layer-group",
+            "description": "Optional ORA and preranked GSEA on the PROTRIDER results. Runs when --gene_sets is given.",
+            "properties": {
+                "gene_sets": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.gmt$",
+                    "description": "Gene sets in GMT format, with the same gene key as the protein matrix (unversioned Ensembl gene id).",
+                    "fa_icon": "fas fa-file"
+                }
+            }
         }
     },
     "allOf": [
@@ -196,6 +212,9 @@
         },
         {
             "$ref": "#/$defs/complexes_options"
+        },
+        {
+            "$ref": "#/$defs/enrichment_options"
         },
         {
             "$ref": "#/$defs/generic_options"

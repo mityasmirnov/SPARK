@@ -17,6 +17,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 - [Absolute units](#absolute-units): molar ppm (iBAQ)
 - [PROTRIDER](#protrider): protein outlier calls
 - [Complexes and mitotyping](#complexes-and-mitotyping): complex scores and mitotypes (optional)
+- [Gene-set enrichment](#gene-set-enrichment): ORA and GSEA per sample (optional)
 - [MultiQC](#multiqc): run report with software versions
 - [Pipeline information](#pipeline-information): run metrics
 
@@ -51,6 +52,13 @@ Written when `--complex_membership` is given.
 
 - `<outdir>/sparkprot/<search_id>.complexes.parquet`: one row per (sample, complex or mito group, score type): member-based complex scores (abundance, co-complex log-ratio, Complexome-style), their null-based p values and the mitotype roll-ups (pathway, L1 / L2 levels).
 - `<outdir>/sparkprot/<search_id>.complexes_members.parquet`: the member proteins behind each complex score.
+
+### Gene-set enrichment
+
+Written when `--gene_sets` is given.
+
+- `<outdir>/sparkprot/<search_id>.ora.tsv`: ORA per sample and direction (down / up): gene set, set size within the tested genes, number of outliers, overlap, expected overlap, fold enrichment, hypergeometric p, Benjamini-Hochberg adjusted p (per sample and direction), overlapping genes.
+- `<outdir>/fgsea/<search_id>.gsea.tsv`: preranked GSEA per sample on PROTRIDER z (fgsea): gene set, p, adjusted p, ES, NES, size, leading-edge genes.
 
 ### MultiQC
 

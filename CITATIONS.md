@@ -26,6 +26,10 @@
 
   > Klaproth-Andrade D, Scheller IF, Tsitsiridis G, et al. PROTRIDER: protein abundance outlier detection from mass spectrometry-based proteomics data with a conditional autoencoder. Bioinformatics. 2025;41(12). doi: 10.1093/bioinformatics/btaf628.
 
+- [fgsea](https://doi.org/10.1101/060012) (preranked GSEA)
+
+  > Korotkevich G, Sukhov V, Budin N, Shpak B, Artyomov MN, Sergushichev A. Fast gene set enrichment analysis. bioRxiv. 2016. doi: 10.1101/060012.
+
 - [MultiQC](https://pubmed.ncbi.nlm.nih.gov/27312411/)
 
 > Ewels P, Magnusson M, Lundin S, Käller M. MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics. 2016 Oct 1;32(19):3047-8. doi: 10.1093/bioinformatics/btw354. Epub 2016 Jun 16. PubMed PMID: 27312411; PubMed Central PMCID: PMC5039924.

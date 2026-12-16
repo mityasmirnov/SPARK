@@ -9,6 +9,8 @@ Initial release of mityasmirnov/spark, created with the [nf-core](https://nf-co.
 
 ### `Added`
 
+- Gene-set enrichment (optional `--gene_sets`): ORA of each sample's outliers against the tested genes (`sparkprot ora`, module `SPARKPROT_ORA`) and preranked GSEA on PROTRIDER z (module `FGSEA_PRERANKED`, fgsea as published).
+
 - Complex scores and mitotyping (`sparkprot complexes`, module `SPARKPROT_COMPLEXES`, optional `--complex_membership` / `--mito_groups` / `--gene_to_pathway`), ported from the cowrd Python port of the published R code.
 - External readers (`sparkprot.io_external`): Spectronaut wide, DIA-NN pg_matrix, MaxQuant LFQ.
 

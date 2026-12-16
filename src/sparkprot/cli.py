@@ -109,6 +109,27 @@ def cmd_complexes(a):
     print(json.dumps({"evidence_rows": len(res["evidence"]), "complex_rows": len(res["complex"]), "mitotype_rows": len(res["mitotype"]), "member_rows": len(res["members"])}))
 
 
+def _summary(path):
+    return pd.read_csv(path, sep="," if str(path).endswith(".csv") else "\t", low_memory=False)
+
+
+def cmd_ora(a):
+    from .enrichment import ora, ora_protrider, read_gmt
+    sets = read_gmt(a.gmt)
+    if a.protrider:
+        t = ora_protrider(_summary(a.protrider), sets, by_direction=not a.no_direction, min_size=a.min_size, max_size=a.max_size)
+    else:
+        rd = lambda f: [x.strip() for x in Path(f).read_text().split() if x.strip()]  # noqa: E731
+        t = ora(rd(a.genes), rd(a.universe), sets, a.min_size, a.max_size)
+    write_table(t, a.out)
+    print(json.dumps({"tests": int(len(t)), "significant_padj_0.05": int((t.p_adjust < 0.05).sum()) if len(t) else 0}))
+
+
+def cmd_ranks(a):
+    from .enrichment import ranks_per_sample
+    write_table(ranks_per_sample(_summary(a.protrider)), a.out)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="sparkprot", description="SPARK proteomics stages")
     p.add_argument("--version", action="version", version=version())
@@ -147,6 +168,18 @@ def main(argv=None):
     c.add_argument("--controls", default="", help="comma-separated reference samples (default: all samples)")
     c.add_argument("--reference-mode", default="twopass"); c.add_argument("--min-genes", type=int, default=3)
     c.add_argument("--out", required=True); c.set_defaults(f=cmd_complexes)
+
+    o = sub.add_parser("ora", help="over-representation of gene sets: per sample from PROTRIDER results, or for a gene list against a universe")
+    o.add_argument("--gmt", required=True, help="gene sets (GMT), same gene key as the results")
+    o.add_argument("--protrider", help="protrider_summary.csv (per-sample ORA of outliers; universe = genes tested in the sample)")
+    o.add_argument("--genes", help="selected genes (whitespace-separated file); with --universe")
+    o.add_argument("--universe", help="tested genes (whitespace-separated file)")
+    o.add_argument("--no-direction", action="store_true", help="test all outliers together instead of down / up separately")
+    o.add_argument("--min-size", type=int, default=5); o.add_argument("--max-size", type=int, default=500)
+    o.add_argument("--out", required=True); o.set_defaults(f=cmd_ora)
+
+    k = sub.add_parser("ranks", help="PROTRIDER results -> sample, gene, stat (z) for preranked GSEA")
+    k.add_argument("--protrider", required=True); k.add_argument("--out", required=True); k.set_defaults(f=cmd_ranks)
 
     a = p.parse_args(argv)
     a.f(a)
