@@ -18,7 +18,7 @@
                     [
                         "SPARKPROT_READ",
                         "sparkprot",
-                        "0.1.0.dev0"
+                        "0.2.0.dev0"
                     ]
                 ],
                 "search": [
@@ -37,12 +37,12 @@
                     [
                         "SPARKPROT_READ",
                         "sparkprot",
-                        "0.1.0.dev0"
+                        "0.2.0.dev0"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-13T15:02:54.341561278",
+        "timestamp": "2026-12-16T15:29:44.627816237",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"
@@ -61,12 +61,12 @@
                     [
                         "SPARKPROT_READ",
                         "sparkprot",
-                        "0.1.0.dev0"
+                        "0.2.0.dev0"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-13T15:01:16.778405758",
+        "timestamp": "2026-12-16T15:29:24.876487695",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"
