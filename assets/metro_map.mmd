@@ -19,6 +19,7 @@ graph LR
     end
     subgraph callers [Outlier calling]
         protrider[PROTRIDER]
+        mixfit[MixFit]
     end
     subgraph downstream [Downstream]
         complexes[complexes and mitotyping]
@@ -32,7 +33,6 @@ graph LR
         p1[sample and protein QC]
         p2[copies per cell]
         p3[peptide outliers]
-        p4[MixFit]
     end
     search -->|protein,qc,caller| read
     read -->|protein,qc,caller| matrix
@@ -40,6 +40,7 @@ graph LR
     matrix -->|qc| detection
     matrix -->|qc| mnar
     matrix -->|caller| protrider
+    matrix -->|caller| mixfit
     matrix -->|protein| de
     de -->|protein| multiqc
     detection -->|qc| multiqc
@@ -50,4 +51,3 @@ graph LR
     enrich -->|caller| multiqc
     p1 -->|planned| p2
     p2 -->|planned| p3
-    p3 -->|planned| p4

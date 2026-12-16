@@ -16,6 +16,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 - [Missing values](#missing-values): aberrant missing values and near-absent proteins
 - [Absolute units](#absolute-units): molar ppm (iBAQ)
 - [PROTRIDER](#protrider): protein outlier calls
+- [MixFit](#mixfit): second outlier caller (optional)
 - [Complexes and mitotyping](#complexes-and-mitotyping): complex scores and mitotypes (optional)
 - [Gene-set enrichment](#gene-set-enrichment): ORA and GSEA per sample (optional)
 - [Differential expression](#differential-expression): limma per contrast (optional)
@@ -60,6 +61,13 @@ Written when `--gene_sets` is given.
 
 - `<outdir>/sparkprot/<search_id>.ora.tsv`: ORA per sample and direction (down / up): gene set, set size within the tested genes, number of outliers, overlap, expected overlap, fold enrichment, hypergeometric p, Benjamini-Hochberg adjusted p (per sample and direction), overlapping genes.
 - `<outdir>/fgsea/<search_id>.gsea.tsv`: preranked GSEA per sample on PROTRIDER z (fgsea): gene set, p, adjusted p, ES, NES, size, leading-edge genes.
+
+### MixFit
+
+Written when `--mixfit` is given.
+
+- `<outdir>/sparkprot/<search_id>.mixfit_summary.csv`: one row per (sample, gene) with a z: `sampleID`, `proteinID`, `PROTEIN_LOG2FC` (residual log2 after the gene mean and the mix effect), `PROTEIN_ZSCORE`, `PROTEIN_PVALUE`, `PROTEIN_PADJ` (BH within the sample), `PROTEIN_outlier`. Same columns as PROTRIDER's summary, so complexes, ORA and GSEA can read it.
+- `<outdir>/sparkprot/<search_id>.mixfit_qc.json`: genes, samples, bridges, mixes, the within-mix correlation of z (MixFit and the plain members mean, with the zero-sum expectation -1/(n-1)), the fitted t null (df, scale) and the number of outliers.
 
 ### Differential expression
 

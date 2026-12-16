@@ -133,6 +133,15 @@ def cmd_ranks(a):
     write_table(ranks_per_sample(_summary(a.protrider)), a.out)
 
 
+def cmd_mixfit(a):
+    from .mixfit import call
+    t, qc = call(pd.read_parquet(a.matrix), read_sheet(a.samplesheet), a.mode, a.pca_k, a.padj, a.min_detected)
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    t.to_csv(a.out, index=False)
+    Path(a.qc).write_text(json.dumps(qc, indent=1) + "\n") if a.qc else None
+    print(json.dumps(qc))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="sparkprot", description="SPARK proteomics stages")
     p.add_argument("--version", action="version", version=version())
@@ -184,6 +193,14 @@ def main(argv=None):
 
     k = sub.add_parser("ranks", help="PROTRIDER results -> sample, gene, stat (z) for preranked GSEA")
     k.add_argument("--protrider", required=True); k.add_argument("--out", required=True); k.set_defaults(f=cmd_ranks)
+
+    x = sub.add_parser("mixfit", help="matrix + sample sheet (mix, is_bridge) -> MixFit outlier calls in PROTRIDER summary columns (CSV)")
+    x.add_argument("--matrix", required=True); x.add_argument("--samplesheet", required=True)
+    x.add_argument("--mode", default="blup_loo", help="mix-effect estimate: blup_loo (default), blup, members_loo, members, bridge, none")
+    x.add_argument("--pca-k", type=int, default=100, help="cross-fitted PCA components removed (0 = off)")
+    x.add_argument("--padj", type=float, default=0.1, help="outlier cutoff on BH-adjusted p within each sample")
+    x.add_argument("--min-detected", type=float, default=0.3, help="minimum detected share of the scored samples per gene")
+    x.add_argument("--out", required=True); x.add_argument("--qc"); x.set_defaults(f=cmd_mixfit)
 
     a = p.parse_args(argv)
     a.f(a)

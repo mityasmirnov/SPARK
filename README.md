@@ -19,12 +19,13 @@ Available now (modules with tests):
 - assigns protein groups to genes (lead gene with at least 2 razor + unique peptides);
 - records detection x of n per mix and flags aberrant missing values (MNAR);
 - computes molar ppm (iBAQ);
-- calls protein outliers with [PROTRIDER](https://github.com/mityasmirnov/PROTRIDER) (pinned fork);
+- calls protein outliers with [PROTRIDER](https://github.com/mityasmirnov/PROTRIDER) (pinned fork), and optionally with MixFit (mix-aware, no autoencoder);
 - scores protein complexes and mitotypes (optional, with your membership tables);
 - runs gene-set enrichment: ORA of each sample's outliers and preranked GSEA with fgsea (optional, with your GMT);
+- runs differential expression between sample groups with limma (optional, with a contrasts sheet);
 - writes a [MultiQC](https://multiqc.info) run report with software versions.
 
-Planned (scoped in [docs/DESIGN.md](docs/DESIGN.md)): copies per cell as a pipeline step, the QC block, differential expression (limma), MixFit, peptide outliers, label-free / DIA input in the pipeline (readers exist in the library), clinical and full result tables.
+Planned (scoped in [docs/DESIGN.md](docs/DESIGN.md)): copies per cell as a pipeline step, the QC block, peptide outliers, label-free / DIA input in the pipeline (readers exist in the library), clinical and full result tables.
 
 ## Installation
 

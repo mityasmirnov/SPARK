@@ -151,6 +151,12 @@
                     "description": "PROTRIDER config (YAML). Input, output and the gene id column are set by the pipeline.",
                     "help_text": "Defaults to assets/protrider_config.yml (the fork's defaults on CPU). See the PROTRIDER README for every option.",
                     "fa_icon": "fas fa-file-code"
+                },
+                "mixfit": {
+                    "type": "boolean",
+                    "description": "Also run MixFit, a mix-aware outlier caller without an autoencoder (mix effect from the mix's other samples and bridge replicates).",
+                    "help_text": "Needs a `mix` column in the sample sheet; bridge replicates are marked with `is_bridge`. Writes results/sparkprot/<search>.mixfit_summary.csv in the PROTRIDER summary columns. Options via ext.args: --mode, --pca-k (default 100), --padj (default 0.1).",
+                    "fa_icon": "fas fa-layer-group"
                 }
             }
         },

@@ -11,6 +11,7 @@ include { SPARKPROT_MNAR         } from '../modules/local/sparkprot/mnar/main'
 include { SPARKPROT_ABSQ         } from '../modules/local/sparkprot/absq/main'
 include { PROTRIDER_FIT          } from '../modules/local/protrider/fit/main'
 include { SPARKPROT_COMPLEXES    } from '../modules/local/sparkprot/complexes/main'
+include { SPARKPROT_MIXFIT       } from '../modules/local/sparkprot/mixfit/main'
 include { SPARKPROT_ORA          } from '../modules/local/sparkprot/ora/main'
 include { FGSEA_PRERANKED        } from '../modules/local/fgsea/preranked/main'
 include { LIMMA_DE               } from '../modules/local/limma/de/main'
@@ -46,6 +47,11 @@ workflow SPARK {
     SPARKPROT_MNAR(SPARKPROT_MATRIX.out.matrix, ch_sheet)
     SPARKPROT_ABSQ(SPARKPROT_READ.out.search)
     PROTRIDER_FIT(SPARKPROT_MATRIX.out.matrix, channel.value(file(params.protrider_config, checkIfExists: true)))
+
+    // MixFit: second outlier caller, mix effect from the mix's other samples + bridge replicates (optional: --mixfit)
+    if (params.mixfit) {
+        SPARKPROT_MIXFIT(SPARKPROT_MATRIX.out.matrix, ch_sheet)
+    }
 
     // Complex scores + mitotyping on the PROTRIDER results (optional: runs when a membership table is given)
     if (params.complex_membership) {
