@@ -14,7 +14,7 @@
                     [
                         "SPARKPROT_ABSQ",
                         "sparkprot",
-                        "0.2.0.dev0"
+                        "0.2.0"
                     ]
                 ],
                 "ppm": [
@@ -29,12 +29,12 @@
                     [
                         "SPARKPROT_ABSQ",
                         "sparkprot",
-                        "0.2.0.dev0"
+                        "0.2.0"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-16T15:21:05.905975351",
+        "timestamp": "2026-12-16T17:33:26.423484217",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"
@@ -48,12 +48,12 @@
                     [
                         "SPARKPROT_ABSQ",
                         "sparkprot",
-                        "0.2.0.dev0"
+                        "0.2.0"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-16T15:17:16.272406697",
+        "timestamp": "2026-12-16T17:29:59.878233957",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

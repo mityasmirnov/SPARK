@@ -22,7 +22,7 @@
                     [
                         "SPARKPROT_MATRIX",
                         "sparkprot",
-                        "0.2.0.dev0"
+                        "0.2.0"
                     ]
                 ],
                 "genes": [
@@ -45,12 +45,12 @@
                     [
                         "SPARKPROT_MATRIX",
                         "sparkprot",
-                        "0.2.0.dev0"
+                        "0.2.0"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-16T15:27:33.972118237",
+        "timestamp": "2026-12-16T17:34:51.225808679",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"
@@ -72,12 +72,12 @@
                     [
                         "SPARKPROT_MATRIX",
                         "sparkprot",
-                        "0.2.0.dev0"
+                        "0.2.0"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-16T15:26:49.663004213",
+        "timestamp": "2026-12-16T17:34:40.865871799",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

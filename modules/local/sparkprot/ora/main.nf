@@ -3,7 +3,7 @@ process SPARKPROT_ORA {
     label 'process_low'
 
     conda "${moduleDir}/environment.yml"
-    container "ghcr.io/mityasmirnov/sparkprot:0.2.0dev"
+    container "ghcr.io/mityasmirnov/sparkprot:0.2.0"
 
     input:
     tuple val(meta), path(summary)       // protrider_summary.csv

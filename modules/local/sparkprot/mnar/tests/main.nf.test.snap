@@ -14,7 +14,7 @@
                     [
                         "SPARKPROT_MNAR",
                         "sparkprot",
-                        "0.2.0.dev0"
+                        "0.2.0"
                     ]
                 ],
                 "mnar": [
@@ -29,12 +29,12 @@
                     [
                         "SPARKPROT_MNAR",
                         "sparkprot",
-                        "0.2.0.dev0"
+                        "0.2.0"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-16T15:29:11.184377317",
+        "timestamp": "2026-12-16T17:36:52.142607482",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"
@@ -48,12 +48,12 @@
                     [
                         "SPARKPROT_MNAR",
                         "sparkprot",
-                        "0.2.0.dev0"
+                        "0.2.0"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-16T15:28:59.235017508",
+        "timestamp": "2026-12-16T17:35:07.563774503",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

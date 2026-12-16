@@ -9,7 +9,7 @@ authors:
     affiliation: "Helmholtz Munich; Technical University of Munich"
 license: MIT
 repository-code: "https://github.com/mityasmirnov/SPARK"
-version: "0.1.0"
+version: "0.2.0"
 keywords:
   - proteomics
   - outlier detection

@@ -21,7 +21,7 @@ def version() -> str:
     try:
         return _pkg_version("spark-proteomics")
     except Exception:  # running from a source tree without install
-        return "0.2.0.dev0"
+        return "0.2.0"
 
 
 def read_sheet(path) -> pd.DataFrame:

@@ -14,7 +14,7 @@
                     [
                         "SPARKPROT_ORA",
                         "sparkprot",
-                        "0.2.0.dev0"
+                        "0.2.0"
                     ]
                 ],
                 "ora": [
@@ -29,12 +29,12 @@
                     [
                         "SPARKPROT_ORA",
                         "sparkprot",
-                        "0.2.0.dev0"
+                        "0.2.0"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-16T16:55:59.846664378",
+        "timestamp": "2026-12-16T17:37:04.823660538",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"
@@ -48,12 +48,12 @@
                     [
                         "SPARKPROT_ORA",
                         "sparkprot",
-                        "0.2.0.dev0"
+                        "0.2.0"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-16T17:05:49.41490582",
+        "timestamp": "2026-12-16T17:36:58.615130478",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"
