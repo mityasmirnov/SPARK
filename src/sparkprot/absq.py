@@ -103,3 +103,17 @@ def _selftest():
 
 if __name__ == "__main__":
     _selftest(); print("ok")
+
+
+def common_scale(W: pd.DataFrame, exclude: set | None = None, mask: pd.DataFrame | None = None, min_detected: float = 0.9) -> tuple[pd.DataFrame, pd.Series]:
+    """One common scale for all runs (port of the cowrd IMDhub v2.3b step, owner 2026-12-14): divide each run by 2^(median log2 ratio to the
+    protein's cohort median) over a fixed reference set: proteins detected in >= min_detected of the runs, minus `exclude` (OXPHOS / ribosome),
+    with `mask` cells (e.g. mix-mate flags) left out. Removes per-run denominators (histone sum, iBAQ total); the cohort level is kept.
+    W: genes x runs, linear (ppm or copies). Returns (rescaled W, per-run log2 offset)."""
+    L = np.log2(W.where(W > 0))
+    ref = L.index[(L.notna().mean(axis=1) >= min_detected) & ~L.index.isin(list(exclude or ()))]
+    X = L.loc[ref]
+    if mask is not None:
+        X = X.where(~mask.reindex(index=ref, columns=X.columns).fillna(False).astype(bool))
+    off = X.sub(X.median(axis=1), axis=0).median()
+    return W / np.power(2.0, off), off

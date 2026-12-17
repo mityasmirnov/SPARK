@@ -16,6 +16,7 @@ include { SPARKPROT_MIXFIT       } from '../modules/local/sparkprot/mixfit/main'
 include { SPARKPROT_COMPLEXCALLS } from '../modules/local/sparkprot/complexcalls/main'
 include { SPARKPROT_QC           } from '../modules/local/sparkprot/qc/main'
 include { SPARKPROT_LIMMAOUTLIER } from '../modules/local/sparkprot/limmaoutlier/main'
+include { SPARKPROT_CALLFLAGS    } from '../modules/local/sparkprot/callflags/main'
 include { SPARKPROT_IMPUTE       } from '../modules/local/sparkprot/impute/main'
 include { SPARKPROT_PEPTIDES     } from '../modules/local/sparkprot/peptides/main'
 include { SPARKPROT_PEPTIDECALLS } from '../modules/local/sparkprot/peptidecalls/main'
@@ -53,7 +54,7 @@ workflow SPARK {
     SPARKPROT_MATRIX(SPARKPROT_READ.out.search)
     SPARKPROT_DETECTION(SPARKPROT_MATRIX.out.matrix, ch_sheet)
     SPARKPROT_MNAR(SPARKPROT_MATRIX.out.matrix, ch_sheet)
-    SPARKPROT_ABSQ(SPARKPROT_READ.out.search, channel.value(file("${projectDir}/assets/core_histone_genes.tsv", checkIfExists: true)))
+    SPARKPROT_ABSQ(SPARKPROT_READ.out.search, channel.value(file("${projectDir}/assets/core_histone_genes.tsv", checkIfExists: true)), channel.value(file("${projectDir}/assets/common_scale_exclude.tsv", checkIfExists: true)))
     // Optional imputation of the PROTRIDER input only (--impute; off by default: negative / neutral for causal proteins in our cohort)
     def ch_protrider_in = SPARKPROT_MATRIX.out.matrix
     if (params.impute != 'none') {
@@ -78,6 +79,9 @@ workflow SPARK {
     SPARKPROT_PEPTIDES(ch_peptides, ch_sheet)
     PROTRIDER_FIT_PEPTIDES(SPARKPROT_PEPTIDES.out.matrix, channel.value(file(params.protrider_config, checkIfExists: true)))
     SPARKPROT_PEPTIDECALLS(PROTRIDER_FIT_PEPTIDES.out.summary, ch_sheet)
+
+    // Mix-median-centred z and mix-mate flags on the PROTRIDER calls (served conventions; flags shown, nothing removed)
+    SPARKPROT_CALLFLAGS(PROTRIDER_FIT.out.summary, ch_sheet)
 
     // Proteome QC: fail / warn labels per sample (never removes samples), sex from chrY proteins; outlier burden from MixFit if run, else PROTRIDER
     SPARKPROT_QC(SPARKPROT_MATRIX.out.matrix.join(run_mixfit ? SPARKPROT_MIXFIT.out.summary : PROTRIDER_FIT.out.summary), ch_sheet)

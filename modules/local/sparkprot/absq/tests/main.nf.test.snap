@@ -20,6 +20,22 @@
                 ],
                 "2": [
                     [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.ppm_common.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "3": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.copies_common.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "4": [
+                    [
                         "SPARKPROT_ABSQ",
                         "sparkprot",
                         "0.3.0.dev0"
@@ -33,12 +49,28 @@
                         "paper.copies.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
+                "copies_common": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.copies_common.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
                 "ppm": [
                     [
                         {
                             "id": "paper"
                         },
                         "paper.ppm.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "ppm_common": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.ppm_common.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
                 "versions_sparkprot": [
@@ -50,7 +82,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-17T12:24:33.435934494",
+        "timestamp": "2026-12-17T19:14:09.845129418",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

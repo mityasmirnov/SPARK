@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Added`
 
+- QC of external label-free / DIA reports (`sparkprot qc-external`): summary, imputed-export check, technical-replicate CV, replicate matching; same metrics as the cowrd external QC.
+- Mix-median-centred z and mix-mate flags on the PROTRIDER calls (module `SPARKPROT_CALLFLAGS`; served cowrd rules).
+- Common scale for ppm and copies (per-run median of ratios over a fixed reference set without OXPHOS / ribosome; identical to the cowrd IMDhub step).
 - Copies per cell in the pipeline (histone proteomic ruler, fixed core-histone gene list as an asset; no id-map download).
 - Peptide-level outliers for searches with a `peptides` column in the sample sheet (modules `SPARKPROT_PEPTIDES`, PROTRIDER on gene-unique peptides, `SPARKPROT_PEPTIDECALLS`): peptide z centred on the TMT-mix median, Simes per gene, BY per sample; identical to the served cowrd track.
 - Optional imputation of the PROTRIDER input (`--impute` mindet / qrilc / knn / svd / missforest; off by default, the cowrd benchmark found no gain); same code and seeds as the cowrd benchmark.

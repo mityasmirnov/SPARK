@@ -76,6 +76,10 @@ def cmd_mnar(a):
     write_table(mnar.classify(pd.read_parquet(a.matrix), read_sheet(a.samplesheet), fold=a.fold), a.out)
 
 
+def _exclude(path):
+    return set(pd.read_csv(path, sep="\t", comment="#").ensembl_gene_id)
+
+
 def cmd_absq(a):
     s = load_search(a.search)
     _matrix_out(absq.molar_ppm(s, a.rule), a.ppm)
@@ -87,7 +91,12 @@ def cmd_absq(a):
             g = idmap.load(a.idmap)["genes"]
             sym = dict(zip(g.ensembl_gene_id, g.hgnc_symbol.fillna(g.gene_name)))
         H = absq.histone_signal(s, sym.get)
-        _matrix_out(absq.copies_per_cell(rules.gene_matrix(s, a.rule), H, absq.gene_mw_kda(s, a.rule)), a.copies)
+        C = absq.copies_per_cell(rules.gene_matrix(s, a.rule), H, absq.gene_mw_kda(s, a.rule))
+        _matrix_out(C, a.copies)
+        if a.common_exclude:
+            _matrix_out(absq.common_scale(C, _exclude(a.common_exclude))[0], str(a.copies).replace(".parquet", "_common.parquet"))
+    if a.common_exclude:
+        _matrix_out(absq.common_scale(absq.molar_ppm(s, a.rule), _exclude(a.common_exclude))[0], str(a.ppm).replace(".parquet", "_common.parquet"))
 
 
 def cmd_idmap(a):
@@ -209,6 +218,31 @@ def cmd_impute(a):
     print(json.dumps({"method": a.method, "genes": int(X.shape[0]), "samples": int(X.shape[1]), "imputed_share": round(float(mask.to_numpy().mean()), 4)}))
 
 
+def cmd_call_flags(a):
+    from .call_flags import flag
+    t, qc = flag(_summary(a.scores), read_sheet(a.samplesheet))
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    t.to_csv(a.out, index=False)
+    if a.qc:
+        Path(a.qc).write_text(json.dumps(qc, indent=1) + "\n")
+    print(json.dumps(qc))
+
+
+def cmd_qc_external(a):
+    from . import io_external as ie
+    from .qc_external import identity, run_table, summary
+    read = {"spectronaut": ie.read_spectronaut_wide, "diann": ie.read_diann_pg_matrix, "maxquant_lfq": ie.read_maxquant_lfq}[a.format]
+    s = read(a.report)
+    s, removed = ie.filter_groups(s, q_max=a.q_max)
+    runs = pd.read_csv(a.runs, dtype=str) if a.runs else None
+    res = {"format": a.format, "groups_removed": removed, **summary(s, runs)}
+    if runs is not None:
+        res["identity"] = identity(s, runs)
+    Path(a.out).write_text(json.dumps(res, indent=1, default=str) + "\n")
+    write_table(run_table(s.X), a.runs_out)
+    print(json.dumps({k: v for k, v in res.items() if k != "identity"}, default=str))
+
+
 def cmd_mixfit(a):
     from .mixfit import call
     t, qc = call(pd.read_parquet(a.matrix), read_sheet(a.samplesheet), a.mode, a.pca_k, a.padj, a.min_detected)
@@ -243,7 +277,8 @@ def main(argv=None):
     q = sub.add_parser("absq", help="search -> molar ppm (+ copies per cell with --idmap)")
     q.add_argument("--search", required=True); q.add_argument("--rule", default=rules.DEFAULT_RULE)
     q.add_argument("--ppm", required=True); q.add_argument("--idmap"); q.add_argument("--copies")
-    q.add_argument("--histones", help="core-histone gene list (ensembl_gene_id, symbol) instead of --idmap"); q.set_defaults(f=cmd_absq)
+    q.add_argument("--histones", help="core-histone gene list (ensembl_gene_id, symbol) instead of --idmap")
+    q.add_argument("--common-exclude", help="genes left out of the common-scale reference (ensembl_gene_id); also writes *_common.parquet"); q.set_defaults(f=cmd_absq)
 
     i = sub.add_parser("idmap", help="download and build the versioned id map")
     i.add_argument("--out", required=True); i.add_argument("--release", type=int, default=115)
@@ -308,6 +343,16 @@ def main(argv=None):
     im.add_argument("--matrix", required=True); im.add_argument("--method", default="none")
     im.add_argument("--floor", type=float, default=0.3, help="minimum detected share of a gene"); im.add_argument("--threads", type=int, default=4)
     im.add_argument("--out", required=True); im.set_defaults(f=cmd_impute)
+
+    cf = sub.add_parser("call-flags", help="caller summary -> + mix-median-centred z, mix-mate flags (n_mixmates_also_outlier, mixmate_shared)")
+    cf.add_argument("--scores", required=True); cf.add_argument("--samplesheet", required=True)
+    cf.add_argument("--out", required=True); cf.add_argument("--qc"); cf.set_defaults(f=cmd_call_flags)
+
+    xq = sub.add_parser("qc-external", help="QC of an external label-free / DIA report (one report = one batch): summary, replicate matching, per-run table")
+    xq.add_argument("--report", required=True); xq.add_argument("--format", required=True, choices=["spectronaut", "diann", "maxquant_lfq"])
+    xq.add_argument("--runs", help="CSV run, sample: which runs are replicates of one sample"); xq.add_argument("--q-max", type=float, default=0.01)
+    xq.add_argument("--out", required=True, help="summary JSON"); xq.add_argument("--runs-out", required=True, help="per-run table (TSV / parquet)")
+    xq.set_defaults(f=cmd_qc_external)
 
     x = sub.add_parser("mixfit", help="matrix + sample sheet (mix, is_bridge) -> MixFit outlier calls in PROTRIDER summary columns (CSV)")
     x.add_argument("--matrix", required=True); x.add_argument("--samplesheet", required=True)

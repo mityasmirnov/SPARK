@@ -26,6 +26,7 @@ nextflow_process {
                 """
                 input[0] = SPARKPROT_READ.out.search
                 input[1] = file("${projectDir}/assets/core_histone_genes.tsv", checkIfExists: true)
+                input[2] = file("${projectDir}/assets/common_scale_exclude.tsv", checkIfExists: true)
                 """
             }
         }
@@ -44,6 +45,7 @@ nextflow_process {
                 """
                 input[0] = SPARKPROT_READ.out.search
                 input[1] = file("${projectDir}/assets/core_histone_genes.tsv", checkIfExists: true)
+                input[2] = file("${projectDir}/assets/common_scale_exclude.tsv", checkIfExists: true)
                 """
             }
         }

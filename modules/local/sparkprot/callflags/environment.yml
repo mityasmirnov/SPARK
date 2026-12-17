@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/environment-schema.json
+channels:
+  - conda-forge
+  - nodefaults
+  - bioconda
+dependencies:
+  - python=3.12
+  - numpy
+  - pandas>=2
+  - pyarrow
+  - scipy
+  - pip
+  - pip:
+      - "spark-proteomics @ git+https://github.com/mityasmirnov/SPARK@8a9563efeabccc91af4bc23f442706f960c23dbc"

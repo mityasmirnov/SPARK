@@ -56,10 +56,15 @@ With `--impute <method>`: `<outdir>/sparkprot/<search_id>.imputed.parquet`, the 
 
 - `<search_id>.ppm.parquet`: molar ppm, genes x samples: 1e6 x (intensity / iBAQ peptides) / sum over genes.
 - `<search_id>.copies.parquet`: copies per cell, genes x samples, by the histone proteomic ruler (histone mass = DNA mass of a diploid cell); the histone signal sums the protein groups led by the 87 core histone genes in `assets/core_histone_genes.tsv`.
+- `<search_id>.ppm_common.parquet`, `<search_id>.copies_common.parquet`: the same on one common scale for all runs: each run divided by 2^(its median log2 ratio to each protein's cohort median) over a fixed reference set (proteins detected in at least 90 % of runs, OXPHOS and ribosome genes in `assets/common_scale_exclude.tsv` left out so a broad defect does not move its own run). Removes per-run denominators (histone sum, iBAQ total) and keeps the cohort level.
 
 ### PROTRIDER
 
 - `<outdir>/protrider/<search_id>.protrider/`: the PROTRIDER output directory. Key file: `protrider_summary.csv`, one row per (sample, protein) with the observed and expected log intensity (natural log), z score, p value, Benjamini-Yekutieli adjusted p value, fold change and the outlier call; plus the run's `config.yaml`, fit parameters and training losses. The settings come from `--protrider_config`.
+
+### Call flags
+
+- `<outdir>/sparkprot/<search_id>.protrider.flagged.csv`: the PROTRIDER summary plus `PROTEIN_ZSCORE_MIXCENTRED` (z minus the gene's median z in the sample's TMT mix), `n_mixmates_also_outlier` (rows with |z| > 2: other samples of the same mix with |z| > 2 in the same gene and direction) and `mixmate_shared` (at least 2 such mix-mates). Shared calls are flagged, never removed.
 
 ### Complexes and mitotyping
 
