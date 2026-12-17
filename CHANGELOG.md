@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Added`
 
+- Copies per cell in the pipeline (histone proteomic ruler, fixed core-histone gene list as an asset; no id-map download).
+- Peptide-level outliers for searches with a `peptides` column in the sample sheet (modules `SPARKPROT_PEPTIDES`, PROTRIDER on gene-unique peptides, `SPARKPROT_PEPTIDECALLS`): peptide z centred on the TMT-mix median, Simes per gene, BY per sample; identical to the served cowrd track.
+- Optional imputation of the PROTRIDER input (`--impute` mindet / qrilc / knn / svd / missforest; off by default, the cowrd benchmark found no gain); same code and seeds as the cowrd benchmark.
+- limma outliers, each sample against the rest as in the proteomics paper (module `SPARKPROT_LIMMAOUTLIER`, optional `--limma_outliers`): closed form of the paper's limma model with the TMT mix as a factor; equal to R limma on complete rows (p to 1e-11), identical to the evaluated cowrd version.
+- Proteome QC per sample (module `SPARKPROT_QC`): fail / warn checks as in our cohort (proteins, mix correlation, missing share, shifts, bridge correlation, outlier burden, sex from chrY proteins against the new optional `sex` column, optional identity and MaxQuant identification rate); table in MultiQC; identical flag rules to cowrd.
+- Calibrated complex calls and pathway mitotypes as served in our cohort (module `SPARKPROT_COMPLEXCALLS`): per-complex standardised mean z, plex / sample adjustment, leave-one-sample-out scaled-t null by member stratum, BH within sample, call at padj < 0.1 and |z| >= 2, single-member flag; identical to the cowrd chain (0.0 difference in every step).
+- Complex scores from MixFit z by default (`--complex_caller`, as in our cohort analysis); mitotypes written as their own table.
 - Differential expression, group vs group, with limma as published (module `LIMMA_DE`, optional `--contrasts`; groups and covariates are sample-sheet columns); the matrix step also writes a TSV copy for R steps.
 - MixFit, a second outlier caller without an autoencoder (module `SPARKPROT_MIXFIT`, optional `--mixfit`; port of the cowrd caller with identical z, checked to 0.0 difference): mix effect from the other samples of the mix and the bridge replicates (BLUP), optional cross-fitted PCA, p-values from a Student t fitted to all z; output in the PROTRIDER summary columns. New: without bridges in the cohort the shared mix variance comes from the mix medians (the original needs bridges).
 

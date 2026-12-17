@@ -12,9 +12,25 @@
                 ],
                 "1": [
                     [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.copies.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "2": [
+                    [
                         "SPARKPROT_ABSQ",
                         "sparkprot",
                         "0.3.0.dev0"
+                    ]
+                ],
+                "copies": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.copies.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
                 "ppm": [
@@ -34,7 +50,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-16T18:37:08.248490391",
+        "timestamp": "2026-12-17T12:24:33.435934494",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

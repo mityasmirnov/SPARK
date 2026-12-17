@@ -1,0 +1,45 @@
+nextflow_process {
+
+    name "Test Process SPARKPROT_PEPTIDES"
+    script "../main.nf"
+    process "SPARKPROT_PEPTIDES"
+    tag "modules"
+    tag "modules_local"
+    tag "sparkprot"
+    tag "sparkprot/peptides"
+
+    test("synthetic peptides.txt") {
+        when {
+            process {
+                """
+                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/peptides_synth/peptides.txt.gz", checkIfExists: true) ]
+                input[1] = file("${projectDir}/tests/data/peptides_synth/samplesheet.csv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(file(process.out.matrix[0][1]).name, process.out.findAll { key, val -> key.startsWith("versions") }).match() }
+            )
+        }
+    }
+
+    test("synthetic peptides.txt - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/peptides_synth/peptides.txt.gz", checkIfExists: true) ]
+                input[1] = file("${projectDir}/tests/data/peptides_synth/samplesheet.csv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}

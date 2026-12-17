@@ -84,14 +84,23 @@ workflow PIPELINE_INITIALISATION {
     //
 
     // one entry per search file; the modules read the sample rows of that search from the sheet itself
+    def rows = samplesheetToList(input, "${projectDir}/assets/schema_input.json")
     channel
-        .fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
+        .fromList(rows)
         .map { meta, search -> [ [ id: meta.id ], search ] }
         .unique()
         .set { ch_samplesheet }
+    // searches with a peptides.txt (optional column): peptide-level outliers
+    channel
+        .fromList(rows)
+        .filter { meta, search -> meta.peptides }
+        .map { meta, search -> [ [ id: meta.id ], file(meta.peptides, checkIfExists: true) ] }
+        .unique()
+        .set { ch_peptides }
 
     emit:
     samplesheet = ch_samplesheet
+    peptides    = ch_peptides
     versions    = ch_versions
 }
 

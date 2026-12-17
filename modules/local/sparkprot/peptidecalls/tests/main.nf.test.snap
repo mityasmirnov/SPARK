@@ -1,0 +1,93 @@
+{
+    "synthetic peptide fit": {
+        "content": [
+            {
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_PEPTIDECALLS",
+                        "sparkprot",
+                        "0.3.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-17T12:41:40.429860522",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    },
+    "synthetic peptide fit - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.peptide_gene_summary.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.peptide_detail.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.peptide_calls_qc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "3": [
+                    [
+                        "SPARKPROT_PEPTIDECALLS",
+                        "sparkprot",
+                        "0.3.0.dev0"
+                    ]
+                ],
+                "detail": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.peptide_detail.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "qc": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.peptide_calls_qc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "summary": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.peptide_gene_summary.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_PEPTIDECALLS",
+                        "sparkprot",
+                        "0.3.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-17T12:41:46.678960931",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

@@ -1,0 +1,99 @@
+{
+    "paper tmt10 - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.proteome_qc.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.proteome_qc_failed.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.proteome_qc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "3": [
+                    "paper.proteome_qc_mqc.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                ],
+                "4": [
+                    [
+                        "SPARKPROT_QC",
+                        "sparkprot",
+                        "0.3.0.dev0"
+                    ]
+                ],
+                "agg": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.proteome_qc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "failed": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.proteome_qc_failed.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "mqc": [
+                    "paper.proteome_qc_mqc.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                ],
+                "qc": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.proteome_qc.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_QC",
+                        "sparkprot",
+                        "0.3.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-17T12:33:44.094105767",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    },
+    "paper tmt10": {
+        "content": [
+            {
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_QC",
+                        "sparkprot",
+                        "0.3.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-17T12:33:33.795817704",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

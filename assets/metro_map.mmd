@@ -3,51 +3,52 @@
 %%metro line: protein | Protein data | #d4572a
 %%metro line: qc | Detection and QC | #94a3b8
 %%metro line: caller | Outlier calling | #9a3412
-%%metro line: planned | Planned modules | #c8c8c8 | inactive
+%%metro line: peptide | Peptides (optional) | #7b4fa0
 graph LR
     subgraph ingest [Read and harmonise]
         search([MaxQuant search])
         read[read]
         matrix[gene matrix]
+        peptides[gene-unique peptides]
     end
     subgraph quality [Detection and QC]
         detection[detection]
         mnar[missing values]
+        qc[proteome QC and sex]
     end
     subgraph units [Absolute units]
-        absq[molar ppm]
+        absq[ppm and copies per cell]
     end
     subgraph callers [Outlier calling]
         protrider[PROTRIDER]
         mixfit[MixFit]
+        limmaout[limma one vs rest]
+        peptidecalls[peptide outliers]
     end
     subgraph downstream [Downstream]
-        complexes[complexes and mitotyping]
+        complexes[complex calls and mitotypes]
         enrich[ORA and GSEA]
         de[differential expression]
     end
     subgraph report [Report]
         multiqc[MultiQC]
     end
-    subgraph planned [Planned]
-        p1[sample and protein QC]
-        p2[copies per cell]
-        p3[peptide outliers]
-    end
-    search -->|protein,qc,caller| read
+    search -->|protein,qc,caller,peptide| read
     read -->|protein,qc,caller| matrix
+    read -->|peptide| peptides
     read -->|protein| absq
     matrix -->|qc| detection
     matrix -->|qc| mnar
     matrix -->|caller| protrider
     matrix -->|caller| mixfit
+    matrix -->|caller| limmaout
     matrix -->|protein| de
-    de -->|protein| multiqc
+    peptides -->|peptide| peptidecalls
+    mixfit -->|caller| complexes
+    protrider -->|caller| enrich
+    matrix -->|qc| qc
     detection -->|qc| multiqc
     mnar -->|qc| multiqc
+    qc -->|qc| multiqc
     absq -->|protein| multiqc
-    protrider -->|caller| complexes
-    complexes -->|caller| enrich
     enrich -->|caller| multiqc
-    p1 -->|planned| p2
-    p2 -->|planned| p3

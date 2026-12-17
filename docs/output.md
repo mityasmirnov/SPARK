@@ -14,8 +14,10 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 - [Gene matrix](#gene-matrix): protein groups assigned to genes (lead gene with at least 2 razor + unique peptides)
 - [Detection](#detection): detection x of n per gene and sample
 - [Missing values](#missing-values): aberrant missing values and near-absent proteins
+- [Proteome QC](#proteome-qc): fail / warn labels per sample, sex from chrY proteins
 - [Absolute units](#absolute-units): molar ppm (iBAQ)
 - [PROTRIDER](#protrider): protein outlier calls
+- [limma outliers](#limma-outliers): each sample against the rest (optional)
 - [MixFit](#mixfit): second outlier caller (optional)
 - [Complexes and mitotyping](#complexes-and-mitotyping): complex scores and mitotypes (optional)
 - [Gene-set enrichment](#gene-set-enrichment): ORA and GSEA per sample (optional)
@@ -40,9 +42,20 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 
 - `<search_id>.mnar.parquet`: one row per (gene, sample) with `mnar_class`, `mnar_flag` (missing although every mix-mate and at least 90 % of the cohort quantify the protein), `near_absent_flag` (at least 4 times below the mix-mates) and a readable `mnar_reason`.
 
+### Proteome QC
+
+- `<outdir>/sparkprot/<search_id>.proteome_qc.tsv`: one row per sample: proteins quantified, missing share among the genes quantified in at least half of the samples, median log2 intensity and its shift from the mix median, whole-mix shift against the cohort, Spearman correlation with the other samples of the mix, with the cohort and with the mix's bridge channel, outlier calls and strong outliers (|z| > 4) of the caller, chrY score and the sex it predicts; one `flag_*` column per check, `qc_status` (pass / warn / fail) and `qc_reasons`.
+  Fail: proteins or mix correlation below median - 5 MAD, predicted sex differs from the recorded `sex`, identity mismatch (optional identity table). Warn: missing share above median + 5 MAD, shift from the mix median > 1 log2, whole-mix shift > 3 log2, low bridge correlation, low MaxQuant identification rate of the mix (optional summary.txt), outlier burden > max(30, median + 5 MAD), ambiguous sex or identity. Samples are labelled, never removed; complex calls are withheld for failed samples.
+- `<search_id>.proteome_qc_failed.txt`, `<search_id>.proteome_qc.json` (counts per check, recorded vs predicted sex), and a MultiQC table.
+
+### Imputation (optional)
+
+With `--impute <method>`: `<outdir>/sparkprot/<search_id>.imputed.parquet`, the PROTRIDER input after imputation (genes detected in at least 30 % of samples). Off by default.
+
 ### Absolute units
 
-- `<search_id>.ppm.parquet`: molar ppm, genes x samples: 1e6 x (intensity / iBAQ peptides) / sum over genes. Copies per cell (histone proteomic ruler) need the id map and follow.
+- `<search_id>.ppm.parquet`: molar ppm, genes x samples: 1e6 x (intensity / iBAQ peptides) / sum over genes.
+- `<search_id>.copies.parquet`: copies per cell, genes x samples, by the histone proteomic ruler (histone mass = DNA mass of a diploid cell); the histone signal sums the protein groups led by the 87 core histone genes in `assets/core_histone_genes.tsv`.
 
 ### PROTRIDER
 
@@ -50,10 +63,14 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 
 ### Complexes and mitotyping
 
-Written when `--complex_membership` is given.
+Written when `--complex_membership` is given. Scores are built from MixFit z by default (`--complex_caller mixfit`; MixFit then runs automatically) or from PROTRIDER z (`--complex_caller protrider`).
 
+- `<outdir>/sparkprot/<search_id>.complex_calls.tsv`: calibrated complex calls, one row per (sample, complex) scored (at least 2 quantified members and at least half of the annotated): mean member z, `complex_z` (standardised per complex across samples; negative = loss), `complex_z_adj` (plex median, sample median and MAD removed), `complex_z_null` (leave-one-sample-out score the null is applied to), `complex_p` (scaled-t tails by member-count stratum), `complex_padj` (BH within the sample), `complex_call` (padj < 0.1 and |complex_z| >= 2), `complex_call_withheld`, `complex_single_member_driven`.
+- `<outdir>/sparkprot/<search_id>.complex_calls_qc.json`: samples, complexes, share of cells at p < 0.05, calls, the fitted tails.
+- `<outdir>/sparkprot/<search_id>.mitotype_scores.tsv` (with `--gene_to_pathway`): per sample and pathway (at least 3 quantified genes, coverage at least 0.3): mean z, `score_abs` and `score_rel` (centred within the sample; robust z against the cohort, high = loss) and their ranks within the sample.
 - `<outdir>/sparkprot/<search_id>.complexes.parquet`: one row per (sample, complex or mito group, score type): member-based complex scores (abundance, co-complex log-ratio, Complexome-style), their null-based p values and the mitotype roll-ups (pathway, L1 / L2 levels).
 - `<outdir>/sparkprot/<search_id>.complexes_members.parquet`: the member proteins behind each complex score.
+- `<outdir>/sparkprot/<search_id>.mitotypes.tsv`: per-sample pathway mitotypes as their own table (also contained in the complexes parquet).
 
 ### Gene-set enrichment
 
@@ -61,6 +78,22 @@ Written when `--gene_sets` is given.
 
 - `<outdir>/sparkprot/<search_id>.ora.tsv`: ORA per sample and direction (down / up): gene set, set size within the tested genes, number of outliers, overlap, expected overlap, fold enrichment, hypergeometric p, Benjamini-Hochberg adjusted p (per sample and direction), overlapping genes.
 - `<outdir>/fgsea/<search_id>.gsea.tsv`: preranked GSEA per sample on PROTRIDER z (fgsea): gene set, p, adjusted p, ES, NES, size, leading-edge genes.
+
+### Peptide-level outliers
+
+Written for searches whose sample-sheet rows give a `peptides` file (MaxQuant peptides.txt).
+
+- `<outdir>/sparkprot/<search_id>.peptides.parquet`: gene-unique peptides (key `GENE:SEQUENCE`) x samples; reverse hits and contaminants removed.
+- `<outdir>/protrider/<search_id>.peptides.protrider/`: PROTRIDER on that matrix (same settings as the gene fit).
+- `<outdir>/sparkprot/<search_id>.peptide_gene_summary.csv`: per (sample, gene) in PROTRIDER summary columns: Simes p over the gene's tested peptides after centring each peptide's z on its TMT-mix median, BY within the sample, z of the best peptide, number of peptides tested, call at padj < 0.1.
+- `<search_id>.peptide_detail.parquet` (per peptide: centred z, p, BY padj) and `<search_id>.peptide_calls_qc.json`.
+
+### limma outliers
+
+Written when `--limma_outliers` is given.
+
+- `<outdir>/sparkprot/<search_id>.limma_outlier_summary.csv`: one row per (sample, gene) tested, PROTRIDER summary columns: `PROTEIN_LOG2FC` (the sample's value minus the mean of the other samples of its mix, log2), `PROTEIN_ZSCORE` (that difference over the gene's sd), moderated-t `PROTEIN_PVALUE`, `PROTEIN_PADJ` (Benjamini-Yekutieli within the sample), `PROTEIN_outlier` (padj < 0.1). Bridge replicates are not fitted.
+- `<search_id>.limma_outlier_qc.json`: samples, genes tested, covariate, calls.
 
 ### MixFit
 

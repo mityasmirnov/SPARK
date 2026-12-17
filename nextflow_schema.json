@@ -157,6 +157,27 @@
                     "description": "Also run MixFit, a mix-aware outlier caller without an autoencoder (mix effect from the mix's other samples and bridge replicates).",
                     "help_text": "Needs a `mix` column in the sample sheet; bridge replicates are marked with `is_bridge`. Writes results/sparkprot/<search>.mixfit_summary.csv in the PROTRIDER summary columns. Options via ext.args: --mode, --pca-k (default 100), --padj (default 0.1).",
                     "fa_icon": "fas fa-layer-group"
+                },
+                "limma_outliers": {
+                    "type": "boolean",
+                    "description": "Also call outliers with limma, each sample against the rest (the proteomics paper's method).",
+                    "help_text": "Design per sample: intercept + indicator of the sample + the TMT mix as a factor; moderated t, Benjamini-Yekutieli per sample, outliers at padj < 0.1. Rows with more than 30 % missing are skipped. Output in the PROTRIDER summary columns. Options via ext.args: --covariate, --max-missing, --padj.",
+                    "fa_icon": "fas fa-balance-scale"
+                },
+                "impute": {
+                    "type": "string",
+                    "default": "none",
+                    "enum": [
+                        "none",
+                        "mindet",
+                        "qrilc",
+                        "knn",
+                        "svd",
+                        "missforest"
+                    ],
+                    "description": "Impute missing values of the PROTRIDER input (off by default).",
+                    "help_text": "Only the PROTRIDER input is imputed; MixFit, limma, QC and the missing-value flags use the measured values. In our cohort every method lowered causal-protein recovery or added calls (top-1 -6.4 to -2.0 points; calls per proteome 17 -> 24-47), so missing-value flags are the default readout. Genes detected in fewer than 30 % of samples are dropped (ext.args --floor).",
+                    "fa_icon": "fas fa-fill-drip"
                 }
             }
         },
@@ -189,6 +210,17 @@
                     "pattern": "^\\S+\\.(tsv|csv)$",
                     "description": "Optional Gene, Pathway table for the mitotyping roll-ups.",
                     "fa_icon": "fas fa-file"
+                },
+                "complex_caller": {
+                    "type": "string",
+                    "default": "mixfit",
+                    "enum": [
+                        "mixfit",
+                        "protrider"
+                    ],
+                    "description": "Which outlier z the complex scores are built from.",
+                    "help_text": "`mixfit` (default) runs MixFit and scores complexes on its z: in our cohort MixFit complex scores found more causal complexes than the PROTRIDER family (27 vs 25 of 82). `protrider` uses the PROTRIDER summary.",
+                    "fa_icon": "fas fa-project-diagram"
                 }
             }
         },

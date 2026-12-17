@@ -1,0 +1,93 @@
+{
+    "synthetic cohort - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.complex_calls.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.complex_calls_qc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.mitotype_scores.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "3": [
+                    [
+                        "SPARKPROT_COMPLEXCALLS",
+                        "sparkprot",
+                        "0.3.0.dev0"
+                    ]
+                ],
+                "calls": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.complex_calls.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "mitotypes": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.mitotype_scores.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "qc": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.complex_calls_qc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_COMPLEXCALLS",
+                        "sparkprot",
+                        "0.3.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-17T12:30:29.726675255",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    },
+    "synthetic cohort - planted complex loss": {
+        "content": [
+            {
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_COMPLEXCALLS",
+                        "sparkprot",
+                        "0.3.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-17T12:30:13.701715181",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

@@ -8,21 +8,23 @@ process SPARKPROT_ABSQ {
 
     input:
     tuple val(meta), path(search)
+    path histones                        // core-histone gene list for copies per cell
 
     output:
-    tuple val(meta), path("${prefix}.ppm.parquet"), emit: ppm
+    tuple val(meta), path("${prefix}.ppm.parquet")   , emit: ppm
+    tuple val(meta), path("${prefix}.copies.parquet"), emit: copies
     tuple val("${task.process}"), val("sparkprot"), eval("sparkprot --version"), topic: versions, emit: versions_sparkprot
 
     script:
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
     """
-    sparkprot absq --search ${search} --ppm ${prefix}.ppm.parquet ${args}
+    sparkprot absq --search ${search} --ppm ${prefix}.ppm.parquet --histones ${histones} --copies ${prefix}.copies.parquet ${args}
     """
 
     stub:
     prefix = task.ext.prefix ?: "${meta.id}"
     """
-    touch ${prefix}.ppm.parquet
+    touch ${prefix}.ppm.parquet ${prefix}.copies.parquet
     """
 }

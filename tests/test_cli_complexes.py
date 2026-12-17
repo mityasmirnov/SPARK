@@ -21,3 +21,7 @@ def test_complexes_from_gene_scores_and_protrider_summary(tmp_path, capsys):
     b = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert a == b
     assert pq.read_table(tmp_path / "a.parquet").num_rows == a["evidence_rows"]
+    # mitotypes as their own table
+    main(["complexes", "--scores", str(T / "complex_gene_scores.tsv"), *common, "--out", str(tmp_path / "c.parquet"), "--mitotypes", str(tmp_path / "m.tsv")])
+    m = pd.read_csv(tmp_path / "m.tsv", sep="\t")
+    assert len(m) > 0 and m.shape[1] > 3

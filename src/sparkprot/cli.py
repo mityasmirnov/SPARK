@@ -79,9 +79,13 @@ def cmd_mnar(a):
 def cmd_absq(a):
     s = load_search(a.search)
     _matrix_out(absq.molar_ppm(s, a.rule), a.ppm)
-    if a.idmap and a.copies:
-        g = idmap.load(a.idmap)["genes"]
-        sym = dict(zip(g.ensembl_gene_id, g.hgnc_symbol.fillna(g.gene_name)))
+    if a.copies and (a.idmap or a.histones):
+        if a.histones:  # fixed core-histone gene list (assets/core_histone_genes.tsv): no id-map download needed
+            h = pd.read_csv(a.histones, sep="\t", comment="#")
+            sym = dict(zip(h.ensembl_gene_id, h.symbol))
+        else:
+            g = idmap.load(a.idmap)["genes"]
+            sym = dict(zip(g.ensembl_gene_id, g.hgnc_symbol.fillna(g.gene_name)))
         H = absq.histone_signal(s, sym.get)
         _matrix_out(absq.copies_per_cell(rules.gene_matrix(s, a.rule), H, absq.gene_mw_kda(s, a.rule)), a.copies)
 
@@ -109,11 +113,14 @@ def cmd_complexes(a):
                                       gene_to_pathway=_table_rows(a.gene_to_pathway) if a.gene_to_pathway else [], annot=annot, control_samples=controls,
                                       reference_mode=a.reference_mode, min_genes=a.min_genes)
     write_evidence_complex_parquet(res["evidence"], a.out, members=res["members"])
+    if a.mitotypes:  # pathway mitotypes per sample as their own table (they are also flattened into the evidence parquet)
+        from .complexes.evidence import export_mitotypes_from_evidence_parquet
+        export_mitotypes_from_evidence_parquet(a.out, a.mitotypes)
     print(json.dumps({"evidence_rows": len(res["evidence"]), "complex_rows": len(res["complex"]), "mitotype_rows": len(res["mitotype"]), "member_rows": len(res["members"])}))
 
 
 def _summary(path):
-    return pd.read_csv(path, sep="," if str(path).endswith(".csv") else "\t", low_memory=False)
+    return pd.read_csv(path, sep="," if str(path).endswith((".csv", ".csv.gz")) else "\t", low_memory=False)
 
 
 def cmd_ora(a):
@@ -131,6 +138,75 @@ def cmd_ora(a):
 def cmd_ranks(a):
     from .enrichment import ranks_per_sample
     write_table(ranks_per_sample(_summary(a.protrider)), a.out)
+
+
+def cmd_complex_calls(a):
+    from .complex_calls import call_complexes, mitotypes
+    summ = _summary(a.scores)
+    sheet = read_sheet(a.samplesheet) if a.samplesheet else None
+    plex = sheet.set_index("sample_id")["plex"].astype(str) if sheet is not None and "plex" in sheet and sheet["plex"].notna().any() else None
+    failed = set(Path(a.failed).read_text().split()) if a.failed else set()
+    t, qc = call_complexes(summ, _summary(a.membership) if not str(a.membership).endswith((".tsv", ".txt")) else pd.read_csv(a.membership, sep="\t", dtype=str),
+                           plex=plex, failed=failed, null=a.null)
+    write_table(t, a.out)
+    if a.mitotypes and a.gene_to_pathway:
+        write_table(mitotypes(summ, pd.read_csv(a.gene_to_pathway, sep="," if a.gene_to_pathway.endswith(".csv") else "\t", dtype=str)), a.mitotypes)
+    if a.qc:
+        Path(a.qc).write_text(json.dumps(qc, indent=1) + "\n")
+    print(json.dumps({k: v for k, v in qc.items() if k != "fits"}))
+
+
+def cmd_qc(a):
+    from . import qc
+    t, agg = qc.run(pd.read_parquet(a.matrix), read_sheet(a.samplesheet), summary=_summary(a.scores) if a.scores else None,
+                    msms=qc.msms_rate(a.maxquant_summary) if a.maxquant_summary else None,
+                    identity=pd.read_csv(a.identity, sep="\t", dtype=str) if a.identity else None)
+    write_table(t, a.out)
+    Path(a.failed).write_text("".join(f"{x}\n" for x in t.loc[t.qc_status == "fail", "sample_id"]))
+    if a.mqc:  # MultiQC custom content: one row per sample
+        cols = ["sample_id", "qc_status", "qc_reasons", "proteins_quantified", "missing_share_core", "corr_mix", "median_shift_mix", "chrY_score", "sex_expr", "outlier_calls"]
+        with open(a.mqc, "w") as fh:
+            fh.write("# id: 'spark_proteome_qc'\n# section_name: 'Proteome QC'\n# description: 'Per-sample checks (fail / warn labels; samples are never removed).'\n# plot_type: 'table'\n")
+            t[cols].to_csv(fh, sep="\t", index=False)
+    Path(a.agg).write_text(json.dumps(agg, indent=1, default=str) + "\n")
+    print(json.dumps({k: v for k, v in agg.items() if k != "flags"}, default=str))
+
+
+def cmd_limma_outlier(a):
+    from .limma_outlier import call
+    t, qc = call(pd.read_parquet(a.matrix), read_sheet(a.samplesheet), None if a.covariate == "none" else a.covariate, a.max_missing, a.padj)
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    t.to_csv(a.out, index=False)
+    if a.qc:
+        Path(a.qc).write_text(json.dumps(qc, indent=1) + "\n")
+    print(json.dumps(qc))
+
+
+def cmd_peptides(a):
+    from .peptides import read_peptides
+    sheet = read_sheet(a.samplesheet)
+    if a.search_id and "search_id" in sheet:
+        sheet = sheet[sheet.search_id.astype(str) == a.search_id]
+    X = read_peptides(a.peptides, sheet)
+    _matrix_out(X, a.out)
+    print(json.dumps({"peptides": int(X.shape[0]), "genes": int(X.index.str.split(":").str[0].nunique()), "samples": int(X.shape[1])}))
+
+
+def cmd_peptide_calls(a):
+    from .peptides import peptide_calls
+    g, d, qc = peptide_calls(_summary(a.scores), read_sheet(a.samplesheet), a.padj)
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    g.to_csv(a.out, index=False); write_table(d, a.detail)
+    if a.qc:
+        Path(a.qc).write_text(json.dumps(qc, indent=1) + "\n")
+    print(json.dumps(qc))
+
+
+def cmd_impute(a):
+    from .impute import impute
+    X, mask = impute(pd.read_parquet(a.matrix), a.method, a.floor, a.threads)
+    _matrix_out(X, a.out)
+    print(json.dumps({"method": a.method, "genes": int(X.shape[0]), "samples": int(X.shape[1]), "imputed_share": round(float(mask.to_numpy().mean()), 4)}))
 
 
 def cmd_mixfit(a):
@@ -166,7 +242,8 @@ def main(argv=None):
 
     q = sub.add_parser("absq", help="search -> molar ppm (+ copies per cell with --idmap)")
     q.add_argument("--search", required=True); q.add_argument("--rule", default=rules.DEFAULT_RULE)
-    q.add_argument("--ppm", required=True); q.add_argument("--idmap"); q.add_argument("--copies"); q.set_defaults(f=cmd_absq)
+    q.add_argument("--ppm", required=True); q.add_argument("--idmap"); q.add_argument("--copies")
+    q.add_argument("--histones", help="core-histone gene list (ensembl_gene_id, symbol) instead of --idmap"); q.set_defaults(f=cmd_absq)
 
     i = sub.add_parser("idmap", help="download and build the versioned id map")
     i.add_argument("--out", required=True); i.add_argument("--release", type=int, default=115)
@@ -180,6 +257,7 @@ def main(argv=None):
     c.add_argument("--annotation", help="optional SAMPLE_ID, CATEGORY, KNOWN_MUTATION table")
     c.add_argument("--controls", default="", help="comma-separated reference samples (default: all samples)")
     c.add_argument("--reference-mode", default="twopass"); c.add_argument("--min-genes", type=int, default=3)
+    c.add_argument("--mitotypes", help="also write the per-sample pathway mitotypes as TSV")
     c.add_argument("--out", required=True); c.set_defaults(f=cmd_complexes)
 
     o = sub.add_parser("ora", help="over-representation of gene sets: per sample from PROTRIDER results, or for a gene list against a universe")
@@ -193,6 +271,43 @@ def main(argv=None):
 
     k = sub.add_parser("ranks", help="PROTRIDER results -> sample, gene, stat (z) for preranked GSEA")
     k.add_argument("--protrider", required=True); k.add_argument("--out", required=True); k.set_defaults(f=cmd_ranks)
+
+    cc = sub.add_parser("complex-calls", help="calibrated complex calls (cohort leave-one-out scaled-t null) + pathway mitotypes from outlier z (MixFit or PROTRIDER summary)")
+    cc.add_argument("--scores", required=True, help="mixfit_summary.csv or protrider_summary.csv")
+    cc.add_argument("--membership", required=True, help="geneID, COMPLEX table (same gene key as the scores)")
+    cc.add_argument("--samplesheet", help="sample sheet; its plex column drives the plex adjustment")
+    cc.add_argument("--gene-to-pathway", help="Gene, Pathway table for mitotypes (e.g. MitoCarta pathways)")
+    cc.add_argument("--failed", help="file with QC-failed sample ids (calls withheld)")
+    cc.add_argument("--null", default="loso", choices=["loso", "twopass"])
+    cc.add_argument("--out", required=True); cc.add_argument("--mitotypes"); cc.add_argument("--qc"); cc.set_defaults(f=cmd_complex_calls)
+
+    qq = sub.add_parser("qc", help="per-sample proteome QC (fail / warn flags, sex from chrY proteins)")
+    qq.add_argument("--matrix", required=True); qq.add_argument("--samplesheet", required=True)
+    qq.add_argument("--scores", help="caller summary (MixFit or PROTRIDER) for the outlier burden")
+    qq.add_argument("--maxquant-summary", help="MaxQuant summary.txt for the identification rate per mix")
+    qq.add_argument("--identity", help="sample_id, identity_call table (e.g. RNA-protein matching)")
+    qq.add_argument("--out", required=True); qq.add_argument("--failed", required=True); qq.add_argument("--agg", required=True); qq.add_argument("--mqc")
+    qq.set_defaults(f=cmd_qc)
+
+    lo = sub.add_parser("limma-outlier", help="limma one-sample-against-the-rest outliers (proteomics paper), PROTRIDER summary columns (CSV)")
+    lo.add_argument("--matrix", required=True); lo.add_argument("--samplesheet", required=True)
+    lo.add_argument("--covariate", default="mix", help="sample-sheet column used as a factor (default mix = TMT mix); 'none' for no covariate")
+    lo.add_argument("--max-missing", type=float, default=0.3); lo.add_argument("--padj", type=float, default=0.1)
+    lo.add_argument("--out", required=True); lo.add_argument("--qc"); lo.set_defaults(f=cmd_limma_outlier)
+
+    pe = sub.add_parser("peptides", help="MaxQuant peptides.txt -> gene-unique peptide matrix (GENE:SEQUENCE x samples)")
+    pe.add_argument("--peptides", required=True); pe.add_argument("--samplesheet", required=True); pe.add_argument("--search-id")
+    pe.add_argument("--out", required=True); pe.set_defaults(f=cmd_peptides)
+
+    pc = sub.add_parser("peptide-calls", help="PROTRIDER on peptides -> mix-centred peptide z, Simes per gene (PROTRIDER summary columns)")
+    pc.add_argument("--scores", required=True, help="protrider_summary.csv of the peptide fit"); pc.add_argument("--samplesheet", required=True)
+    pc.add_argument("--padj", type=float, default=0.1); pc.add_argument("--out", required=True); pc.add_argument("--detail", required=True); pc.add_argument("--qc")
+    pc.set_defaults(f=cmd_peptide_calls)
+
+    im = sub.add_parser("impute", help="optional imputation of the matrix before PROTRIDER (none, mindet, qrilc, knn, svd, missforest)")
+    im.add_argument("--matrix", required=True); im.add_argument("--method", default="none")
+    im.add_argument("--floor", type=float, default=0.3, help="minimum detected share of a gene"); im.add_argument("--threads", type=int, default=4)
+    im.add_argument("--out", required=True); im.set_defaults(f=cmd_impute)
 
     x = sub.add_parser("mixfit", help="matrix + sample sheet (mix, is_bridge) -> MixFit outlier calls in PROTRIDER summary columns (CSV)")
     x.add_argument("--matrix", required=True); x.add_argument("--samplesheet", required=True)

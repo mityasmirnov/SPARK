@@ -15,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 
 SAMPLE_COLS = ["sample_id", "run_label", "channel"]  # required
-SAMPLE_OPTIONAL = ["search_id", "mix", "tmt_label", "plex", "batch_run", "is_bridge", "exclude", "exclude_reason"]
+SAMPLE_OPTIONAL = ["search_id", "mix", "tmt_label", "plex", "batch_run", "is_bridge", "exclude", "exclude_reason", "condition", "sex"]
 
 GROUP_COLS = {
     "group_id": "engine group id",

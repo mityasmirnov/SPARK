@@ -113,6 +113,28 @@
                     "condition"
                 ],
                 "errorMessage": "condition: the sample's group for differential expression (used by --contrasts)"
+            },
+            "sex": {
+                "type": "string",
+                "enum": [
+                    "male",
+                    "female",
+                    ""
+                ],
+                "errorMessage": "sex must be male, female or empty",
+                "meta": [
+                    "sex"
+                ],
+                "description": "Recorded sex (optional): checked against the sex predicted from chrY proteins."
+            },
+            "peptides": {
+                "type": "string",
+                "pattern": "^(\\S+\\.txt(\\.gz)?)?$",
+                "meta": [
+                    "peptides"
+                ],
+                "errorMessage": "peptides must be a MaxQuant peptides.txt or .txt.gz without spaces",
+                "description": "MaxQuant peptides.txt of the same search (optional): enables peptide-level outliers."
             }
         },
         "required": [

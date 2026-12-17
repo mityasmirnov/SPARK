@@ -10,8 +10,15 @@ include { SPARKPROT_DETECTION    } from '../modules/local/sparkprot/detection/ma
 include { SPARKPROT_MNAR         } from '../modules/local/sparkprot/mnar/main'
 include { SPARKPROT_ABSQ         } from '../modules/local/sparkprot/absq/main'
 include { PROTRIDER_FIT          } from '../modules/local/protrider/fit/main'
+include { PROTRIDER_FIT as PROTRIDER_FIT_PEPTIDES } from '../modules/local/protrider/fit/main'
 include { SPARKPROT_COMPLEXES    } from '../modules/local/sparkprot/complexes/main'
 include { SPARKPROT_MIXFIT       } from '../modules/local/sparkprot/mixfit/main'
+include { SPARKPROT_COMPLEXCALLS } from '../modules/local/sparkprot/complexcalls/main'
+include { SPARKPROT_QC           } from '../modules/local/sparkprot/qc/main'
+include { SPARKPROT_LIMMAOUTLIER } from '../modules/local/sparkprot/limmaoutlier/main'
+include { SPARKPROT_IMPUTE       } from '../modules/local/sparkprot/impute/main'
+include { SPARKPROT_PEPTIDES     } from '../modules/local/sparkprot/peptides/main'
+include { SPARKPROT_PEPTIDECALLS } from '../modules/local/sparkprot/peptidecalls/main'
 include { SPARKPROT_ORA          } from '../modules/local/sparkprot/ora/main'
 include { FGSEA_PRERANKED        } from '../modules/local/fgsea/preranked/main'
 include { LIMMA_DE               } from '../modules/local/limma/de/main'
@@ -30,6 +37,7 @@ workflow SPARK {
 
     take:
     ch_samplesheet // channel: samplesheet read in from --input
+    ch_peptides    // channel: [ meta, peptides.txt ] (optional)
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -45,18 +53,49 @@ workflow SPARK {
     SPARKPROT_MATRIX(SPARKPROT_READ.out.search)
     SPARKPROT_DETECTION(SPARKPROT_MATRIX.out.matrix, ch_sheet)
     SPARKPROT_MNAR(SPARKPROT_MATRIX.out.matrix, ch_sheet)
-    SPARKPROT_ABSQ(SPARKPROT_READ.out.search)
-    PROTRIDER_FIT(SPARKPROT_MATRIX.out.matrix, channel.value(file(params.protrider_config, checkIfExists: true)))
+    SPARKPROT_ABSQ(SPARKPROT_READ.out.search, channel.value(file("${projectDir}/assets/core_histone_genes.tsv", checkIfExists: true)))
+    // Optional imputation of the PROTRIDER input only (--impute; off by default: negative / neutral for causal proteins in our cohort)
+    def ch_protrider_in = SPARKPROT_MATRIX.out.matrix
+    if (params.impute != 'none') {
+        SPARKPROT_IMPUTE(SPARKPROT_MATRIX.out.matrix, params.impute)
+        ch_protrider_in = SPARKPROT_IMPUTE.out.matrix
+    }
+    PROTRIDER_FIT(ch_protrider_in, channel.value(file(params.protrider_config, checkIfExists: true)))
 
-    // MixFit: second outlier caller, mix effect from the mix's other samples + bridge replicates (optional: --mixfit)
-    if (params.mixfit) {
+    // MixFit: mix-aware outlier caller (mix effect from the mix's other samples + bridge replicates). Runs with --mixfit,
+    // and whenever complexes are scored from MixFit z (the cowrd default: MixFit complex scores kept over the PROTRIDER family, 2026-11-11)
+    def run_mixfit = params.mixfit || (params.complex_membership && params.complex_caller == 'mixfit')
+    if (run_mixfit) {
         SPARKPROT_MIXFIT(SPARKPROT_MATRIX.out.matrix, ch_sheet)
     }
 
-    // Complex scores + mitotyping on the PROTRIDER results (optional: runs when a membership table is given)
+    // limma one-sample-against-the-rest outliers as in the proteomics paper (optional: --limma_outliers; TMT mix as covariate)
+    if (params.limma_outliers) {
+        SPARKPROT_LIMMAOUTLIER(SPARKPROT_MATRIX.out.matrix, ch_sheet)
+    }
+
+    // Peptide-level outliers (searches with a peptides column): gene-unique peptides, PROTRIDER on peptides, mix-centred z, Simes per gene
+    SPARKPROT_PEPTIDES(ch_peptides, ch_sheet)
+    PROTRIDER_FIT_PEPTIDES(SPARKPROT_PEPTIDES.out.matrix, channel.value(file(params.protrider_config, checkIfExists: true)))
+    SPARKPROT_PEPTIDECALLS(PROTRIDER_FIT_PEPTIDES.out.summary, ch_sheet)
+
+    // Proteome QC: fail / warn labels per sample (never removes samples), sex from chrY proteins; outlier burden from MixFit if run, else PROTRIDER
+    SPARKPROT_QC(SPARKPROT_MATRIX.out.matrix.join(run_mixfit ? SPARKPROT_MIXFIT.out.summary : PROTRIDER_FIT.out.summary), ch_sheet)
+    ch_multiqc_files = ch_multiqc_files.mix(SPARKPROT_QC.out.mqc)
+
+    // Complex scores + mitotyping on MixFit (default) or PROTRIDER z (optional: runs when a membership table is given)
     if (params.complex_membership) {
+        def ch_scores = params.complex_caller == 'mixfit' ? SPARKPROT_MIXFIT.out.summary : PROTRIDER_FIT.out.summary
+        // calibrated complex calls + pathway mitotypes (the served cowrd chain)
+        SPARKPROT_COMPLEXCALLS(
+            ch_scores.join(SPARKPROT_QC.out.failed),     // calls withheld for QC-failed samples
+            channel.value(file(params.complex_membership, checkIfExists: true)),
+            params.gene_to_pathway ? channel.value(file(params.gene_to_pathway, checkIfExists: true)) : channel.value([]),
+            ch_sheet
+        )
+        // member-level complex scores (abundance, co-complex ratios, Complexome-style) and mitotyping roll-ups
         SPARKPROT_COMPLEXES(
-            PROTRIDER_FIT.out.summary,
+            ch_scores,
             channel.value(file(params.complex_membership, checkIfExists: true)),
             params.mito_groups     ? channel.value(file(params.mito_groups, checkIfExists: true))     : channel.value([]),
             params.gene_to_pathway ? channel.value(file(params.gene_to_pathway, checkIfExists: true)) : channel.value([])

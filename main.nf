@@ -29,6 +29,7 @@ workflow MITYASMIRNOV_SPARK {
 
     take:
     samplesheet // channel: samplesheet read in from --input
+    peptides    // channel: [ meta, peptides.txt ] of the searches that have one
 
     main:
 
@@ -37,6 +38,7 @@ workflow MITYASMIRNOV_SPARK {
     //
     SPARK (
         samplesheet,
+        peptides,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -73,7 +75,8 @@ workflow {
     // WORKFLOW: Run main workflow
     //
     MITYASMIRNOV_SPARK (
-        PIPELINE_INITIALISATION.out.samplesheet
+        PIPELINE_INITIALISATION.out.samplesheet,
+        PIPELINE_INITIALISATION.out.peptides
     )
     //
     // SUBWORKFLOW: Run completion tasks
