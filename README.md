@@ -90,7 +90,7 @@ The same stages are available as CLI subcommands: `sparkprot read | matrix | det
 ## Inputs and outputs
 
 - **Input:** a sample sheet with one row per quantified sample (a TMT channel or a label-free run). Columns: `sample_id`, `search_id`, `search` (path to `proteinGroups.txt[.gz]`), `run_label`, `channel`; optional `mix`, `plex`, `batch_run`, `family`, `is_bridge`, `exclude`, `condition`, `sex`, `peptides` (path to the search's `peptides.txt`). Details: [docs/usage.md](docs/usage.md).
-- **Outputs:** one set of files per search under `<outdir>/sparkprot/` and `<outdir>/protrider/`, plus the MultiQC report. Column dictionaries: [docs/output.md](docs/output.md).
+- **Outputs:** one set of files per search under `<outdir>/sparkprot/` and `<outdir>/protrider/`, plus the MultiQC report. Column dictionaries: [docs/output.md](docs/output.md). A walk-through on the public test data: [docs/vignette.md](docs/vignette.md).
 
 ## Data sources
 
