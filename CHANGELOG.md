@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### `Added`
 
 - QC of external label-free / DIA reports (`sparkprot qc-external`): summary, imputed-export check, technical-replicate CV, replicate matching; same metrics as the cowrd external QC.
+- Label-free / DIA input in the pipeline (`search_format`: spectronaut, diann, maxquant_lfq): runs mapped by `run_label`, groups filtered and summed by lead gene symbol; QC sex check by symbol; ppm / copies empty for these searches.
 - Pipeline run report: outlier calls per sample and caller, and mix-mate shared calls, as MultiQC tables (module `SPARKPROT_RUNSUMMARY`).
 - Call stability from PROTRIDER z intervals when present (`call_stable`, served cowrd rule).
 - Mix-median-centred z and mix-mate flags on the PROTRIDER calls (module `SPARKPROT_CALLFLAGS`; served cowrd rules).

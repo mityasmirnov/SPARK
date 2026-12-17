@@ -24,6 +24,8 @@ process PROTRIDER_FIT {
     cat ${config} > run_config.yml
     printf '\\ninput_intensities: intensities.tsv\\nindex_col: "gene"\\nout_dir: ${prefix}\\n' >> run_config.yml
     export OMP_NUM_THREADS=${task.cpus} MKL_NUM_THREADS=${task.cpus}
+    # writable caches for numba (UMAP in PROTRIDER's sample-similarity step) and matplotlib, whatever the container's user
+    export NUMBA_CACHE_DIR=\$PWD/.numba_cache MPLCONFIGDIR=\$PWD/.mplconfig
     protrider run --config run_config.yml ${args}
     """
 

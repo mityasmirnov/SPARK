@@ -30,6 +30,8 @@ Give a sample sheet (CSV or TSV) with one row per quantified sample: a TMT repor
 
 Outlier calling uses PROTRIDER with the settings in `--protrider_config` (YAML; default `assets/protrider_config.yml`, PROTRIDER's defaults on CPU). Input, output and the gene id column are set by the pipeline. PROTRIDER needs memory: about 24 GB for 147 samples x 10,000 proteins.
 
+Label-free and DIA searches run through the same pipeline: set `search_format` to `spectronaut`, `diann` or `maxquant_lfq`, point `search` at the report, give each run's name in the report as `run_label` and `0` as `channel`, and use `mix` for the measurement batch. Groups are filtered (contaminants, reverse, only-by-site, protein q-value above 0.01; counts recorded) and summed by lead gene symbol, so gene keys are HGNC symbols: give membership tables and gene sets with symbols. Molar ppm and copies per cell need TMT reporter and iBAQ columns and are left empty for these searches.
+
 External label-free or DIA reports (Spectronaut, DIA-NN, MaxQuant LFQ) are checked with the library CLI until they have a pipeline path: `sparkprot qc-external --report REPORT --format spectronaut|diann|maxquant_lfq [--runs runs.csv] --out qc.json --runs-out runs.tsv`. It reports runs, samples, protein groups, detection per run, missing share, whether the export was imputed (no missing values: do not use missing-value flags on it), the technical-replicate CV, and, with a run sheet (`run`, `sample`), whether replicate runs find each other by profile correlation (AUC, best-match share). One report is one batch; reports are never combined.
 
 Proteome QC always runs. Add a `sex` column (male / female) to the sample sheet to check the recorded sex against the sex predicted from chrY proteins.

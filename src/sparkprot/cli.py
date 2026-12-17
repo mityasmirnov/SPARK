@@ -14,7 +14,7 @@ import pandas as pd
 
 from . import absq, detection, idmap, mnar, rules
 from .io_maxquant import read_protein_groups
-from .schema import Search, validate_samples, write_table
+from .schema import Search, validate_samples, write_table  # noqa: F401
 
 
 def version() -> str:
@@ -54,16 +54,57 @@ def _matrix_out(M: pd.DataFrame, path):
     M.rename_axis("gene").to_parquet(path)
 
 
+EXTERNAL_FORMATS = ("spectronaut", "diann", "maxquant_lfq")
+
+
+def read_external(path, sheet: pd.DataFrame, search_id: str, fmt: str, q_max: float = 0.01) -> Search:
+    """Label-free / DIA report -> Search: groups filtered (contaminants, reverse, only-by-site, q-value; counts in meta), runs renamed to the
+    sheet's sample_id through run_label (the run name in the report), runs not in the sheet dropped."""
+    from . import io_external as ie
+    read = {"spectronaut": ie.read_spectronaut_wide, "diann": ie.read_diann_pg_matrix, "maxquant_lfq": ie.read_maxquant_lfq}[fmt]
+    s = read(path)
+    s, removed = ie.filter_groups(s, q_max=q_max)
+    rows = sheet[sheet.search_id.astype(str) == search_id] if "search_id" in sheet else sheet
+    run2sample = dict(zip(rows.run_label.astype(str), rows.sample_id))
+    keep = [c for c in s.X.columns if c in run2sample]
+    if not keep:
+        raise ValueError(f"no run of the sample sheet (run_label) found in {path}")
+    s.X = s.X[keep].rename(columns=run2sample)
+    s.meta.update({"format": fmt, "groups_removed": removed, "search_id": search_id})
+    return Search(search_id, s.groups, s.X, None, {k: v for k, v in s.meta.items() if k != "search_id"})
+
+
+def _format_of(sheet: pd.DataFrame, search_id: str | None) -> str:
+    if "search_format" not in sheet:
+        return "maxquant_tmt"
+    f = sheet.loc[sheet.search_id.astype(str) == str(search_id), "search_format"] if search_id and "search_id" in sheet else sheet.search_format
+    f = f.dropna().astype(str).str.strip()
+    return f.iloc[0] if len(f) and f.iloc[0] else "maxquant_tmt"
+
+
 def cmd_read(a):
-    s = read_protein_groups(a.protein_groups, read_sheet(a.samplesheet), a.search_id)
+    sheet = read_sheet(a.samplesheet)
+    fmt = _format_of(sheet, a.search_id)
+    if fmt in EXTERNAL_FORMATS:
+        s = read_external(a.protein_groups, sheet, a.search_id or str(a.protein_groups), fmt)
+    else:
+        s = read_protein_groups(a.protein_groups, sheet, a.search_id)
+        s.meta["format"] = "maxquant_tmt"
     save_search(s, a.out)
 
 
 def cmd_matrix(a):
     s = load_search(a.search)
-    M = rules.gene_matrix(s, a.rule)
+    if s.meta.get("format", "maxquant_tmt") in EXTERNAL_FORMATS:  # label-free / DIA: groups summed by lead gene symbol
+        from .io_external import gene_matrix_by_symbol, lead_gene
+        M = gene_matrix_by_symbol(s)
+        g = lead_gene(s); g = g[g != ""]
+        write_table(pd.DataFrame({"search_id": s.search_id, "group_ids": g.index.to_series().groupby(g.to_numpy()).agg(";".join),
+                                  "n_groups": g.groupby(g.to_numpy()).size(), "gene_assignment_rule": "lead_gene_symbol"}).rename_axis("gene"), a.meta)
+    else:
+        M = rules.gene_matrix(s, a.rule)
+        write_table(rules.gene_meta(s, a.rule), a.meta)
     _matrix_out(M, a.out)
-    write_table(rules.gene_meta(s, a.rule), a.meta)
     if a.tsv:  # plain-text copy for R steps (limma): genes x samples, linear intensity, empty = missing
         M.rename_axis("gene").to_csv(a.tsv, sep="\t", na_rep="")
 
@@ -82,6 +123,12 @@ def _exclude(path):
 
 def cmd_absq(a):
     s = load_search(a.search)
+    if s.meta.get("format", "maxquant_tmt") in EXTERNAL_FORMATS:  # no reporter / iBAQ columns: ppm and copies are not defined; empty outputs keep the pipeline uniform
+        print(json.dumps({"skipped": "ppm and copies need MaxQuant TMT reporter + iBAQ columns", "format": s.meta.get("format")}))
+        for p in [a.ppm, a.copies, *( [str(a.ppm).replace(".parquet", "_common.parquet"), str(a.copies).replace(".parquet", "_common.parquet")] if a.common_exclude else [])]:
+            if p:
+                _matrix_out(pd.DataFrame(), p)
+        return
     _matrix_out(absq.molar_ppm(s, a.rule), a.ppm)
     if a.copies and (a.idmap or a.histones):
         if a.histones:  # fixed core-histone gene list (assets/core_histone_genes.tsv): no id-map download needed

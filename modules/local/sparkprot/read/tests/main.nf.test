@@ -42,4 +42,21 @@ nextflow_process {
             )
         }
     }
+
+    test("synthetic Spectronaut report (label-free)") {
+        when {
+            process {
+                """
+                input[0] = [ [ id:"ext" ], file("${projectDir}/tests/data/labelfree_synth/report.csv", checkIfExists: true) ]
+                input[1] = file("${projectDir}/tests/data/labelfree_synth/samplesheet.csv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path("${process.out.search[0][1]}/meta.json").json.format == "spectronaut" }
+            )
+        }
+    }
 }

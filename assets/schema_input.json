@@ -32,8 +32,8 @@
             "search": {
                 "type": "string",
                 "format": "file-path",
-                "pattern": "^\\S+\\.txt(\\.gz)?$",
-                "errorMessage": "search must be a MaxQuant proteinGroups.txt or .txt.gz without spaces"
+                "pattern": "^\\S+\\.(txt|tsv|csv)(\\.gz)?$",
+                "errorMessage": "search must be a MaxQuant proteinGroups.txt(.gz), or a Spectronaut / DIA-NN report (.csv / .tsv), without spaces"
             },
             "run_label": {
                 "type": [
@@ -135,6 +135,21 @@
                 ],
                 "errorMessage": "peptides must be a MaxQuant peptides.txt or .txt.gz without spaces",
                 "description": "MaxQuant peptides.txt of the same search (optional): enables peptide-level outliers."
+            },
+            "search_format": {
+                "type": "string",
+                "enum": [
+                    "maxquant_tmt",
+                    "spectronaut",
+                    "diann",
+                    "maxquant_lfq",
+                    ""
+                ],
+                "meta": [
+                    "search_format"
+                ],
+                "errorMessage": "search_format: maxquant_tmt (default), spectronaut, diann or maxquant_lfq",
+                "description": "Format of the search file (optional; default MaxQuant TMT). For label-free / DIA reports, run_label is the run name in the report and channel is 0."
             }
         },
         "required": [

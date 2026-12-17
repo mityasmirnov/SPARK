@@ -1,0 +1,13 @@
+sample_id,search_id,search,run_label,channel,mix,search_format,sex
+S0,ext,https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/labelfree_synth/report.csv,run00,0,b1,spectronaut,male
+S1,ext,https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/labelfree_synth/report.csv,run01,0,b1,spectronaut,male
+S2,ext,https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/labelfree_synth/report.csv,run02,0,b1,spectronaut,male
+S3,ext,https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/labelfree_synth/report.csv,run03,0,b1,spectronaut,male
+S4,ext,https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/labelfree_synth/report.csv,run04,0,b1,spectronaut,male
+S5,ext,https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/labelfree_synth/report.csv,run05,0,b1,spectronaut,male
+S6,ext,https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/labelfree_synth/report.csv,run06,0,b2,spectronaut,female
+S7,ext,https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/labelfree_synth/report.csv,run07,0,b2,spectronaut,female
+S8,ext,https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/labelfree_synth/report.csv,run08,0,b2,spectronaut,female
+S9,ext,https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/labelfree_synth/report.csv,run09,0,b2,spectronaut,female
+S10,ext,https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/labelfree_synth/report.csv,run10,0,b2,spectronaut,female
+S11,ext,https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/labelfree_synth/report.csv,run11,0,b2,spectronaut,female

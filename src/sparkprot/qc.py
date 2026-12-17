@@ -99,7 +99,7 @@ def metrics(X: pd.DataFrame, sheet: pd.DataFrame, summary: pd.DataFrame | None =
         t["outlier_calls"] = np.nan; t["strong_outliers"] = np.nan
     # sex: per chrY protein the sample's log2 (minus its median) relative to the highest channel of its mix (a male), median over the chrY proteins;
     # when the mix's highest level is > 2 log2 below the cohort's typical mix maximum (no male in the mix), relative to that cohort level.
-    y = [g for g in YGENES if g in L.index]
+    y = [g for g in YGENES if g in L.index] or [g for g in YGENES.values() if g in L.index]  # Ensembl keys (TMT) or symbols (label-free)
     if y:
         Ly = L.loc[y].sub(t.median_log2, axis=1)
         mx = Ly.T.groupby(t.experiment).max().T
