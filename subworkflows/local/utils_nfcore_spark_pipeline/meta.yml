@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "PIPELINE_INITIALISATION"
+description: Pipeline initialisation (parameter validation, sample sheet to one channel entry per search file) and completion for mityasmirnov/spark
+keywords:
+  - utility
+  - pipeline
+  - initialise
+  - samplesheet
+components:
+  - completionsummary
+  - utils_nfschema_plugin
+  - utils_nextflow_pipeline
+  - utils_nfcore_pipeline
+input:
+  - version:
+      type: boolean
+      description: Display the version and exit
+  - validate_params:
+      type: boolean
+      description: Validate parameters against nextflow_schema.json
+  - monochrome_logs:
+      type: boolean
+      description: Do not use coloured log outputs
+  - nextflow_cli_args:
+      type: list
+      description: Nextflow CLI positional arguments
+  - outdir:
+      type: string
+      description: Output directory
+  - input:
+      type: string
+      description: Path to the sample sheet (one row per quantified sample)
+  - help:
+      type: boolean
+      description: Display the help message and exit
+  - help_full:
+      type: boolean
+      description: Show the full help message
+  - show_hidden:
+      type: boolean
+      description: Show hidden parameters in the help message
+output:
+  - samplesheet:
+      type: file
+      description: |
+        Channel with one entry per search file: [ meta (id = search_id), search file ]
+  - versions:
+      type: file
+      description: File containing software versions
+authors:
+  - "@mityasmirnov"
+maintainers:
+  - "@mityasmirnov"

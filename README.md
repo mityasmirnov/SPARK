@@ -6,6 +6,8 @@ It is a Nextflow pipeline (nf-core template) with a Python library (`sparkprot`)
 
 ![SPARK metro map](docs/images/metro_map.svg)
 
+_Metro map: available steps in colour, planned modules in grey. The overview schema below shows the full design._
+
 > **Status: in development.** Read, gene matrix, detection, missing values and molar ppm run as Nextflow modules (tested with nf-test). PROTRIDER, QC and the result tables are being added; see [docs/NFCORE_AUDIT.md](docs/NFCORE_AUDIT.md) and [docs/DESIGN.md](docs/DESIGN.md).
 
 ![SPARK overview](docs/figures/spark_overview.png)
@@ -18,19 +20,21 @@ Available now (modules with tests):
 - records detection x of n per mix and flags aberrant missing values (MNAR);
 - computes molar ppm (iBAQ);
 - calls protein outliers with [PROTRIDER](https://github.com/mityasmirnov/PROTRIDER) (pinned fork);
+- scores protein complexes and mitotypes (optional, with your membership tables);
+- runs gene-set enrichment: ORA of each sample's outliers and preranked GSEA with fgsea (optional, with your GMT);
 - writes a [MultiQC](https://multiqc.info) run report with software versions.
 
-Planned (scoped in [docs/DESIGN.md](docs/DESIGN.md)): copies per cell (proteomic ruler), the QC block, differential expression (limma), ORA / GSEA, MixFit, complexes, mitotyping, peptide outliers, label-free / DIA readers, clinical and full result tables.
+Planned (scoped in [docs/DESIGN.md](docs/DESIGN.md)): copies per cell as a pipeline step, the QC block, differential expression (limma), MixFit, peptide outliers, label-free / DIA input in the pipeline (readers exist in the library), clinical and full result tables.
 
 ## Installation
 
 - **Pipeline:** Nextflow ≥ 25.10 and Java ≥ 17, plus Docker, Apptainer or conda. Nextflow fetches the pipeline itself.
-- **Containers (pinned):** `ghcr.io/mityasmirnov/sparkprot:0.1.0dev` (public) and `ghcr.io/mityasmirnov/protrider:1f5ded2`. Their digests are listed in [CHANGELOG.md](CHANGELOG.md).
+- **Containers (pinned):** `ghcr.io/mityasmirnov/sparkprot:0.2.0` (public) and `ghcr.io/mityasmirnov/protrider:1f5ded2`. Their digests are listed in [CHANGELOG.md](CHANGELOG.md).
   The PROTRIDER image is not public yet (it will be once the PROTRIDER fork is released). Until then, use either of these:
   - build it locally once (about 2 GB, CPU torch), then run with `-profile docker` as usual:
 
     ```bash
-    git clone -b dev https://github.com/mityasmirnov/SPARK && cd SPARK
+    git clone -b v0.2.0 https://github.com/mityasmirnov/SPARK && cd SPARK
     docker build -f docker/protrider.Dockerfile -t ghcr.io/mityasmirnov/protrider:1f5ded2 docker
     ```
 
@@ -38,7 +42,7 @@ Planned (scoped in [docs/DESIGN.md](docs/DESIGN.md)): copies per cell (proteomic
 - **Python library only:**
 
 ```bash
-pip install "spark-proteomics @ git+https://github.com/mityasmirnov/SPARK@dev"   # Python >= 3.10
+pip install "spark-proteomics @ git+https://github.com/mityasmirnov/SPARK@v0.2.0"   # Python >= 3.10
 sparkprot --help
 ```
 
@@ -50,15 +54,15 @@ sparkprot --help
 Quick start on the public test data (147 TMT 10-plex samples; about 10 minutes, about 24 GB memory for PROTRIDER):
 
 ```bash
-nextflow run mityasmirnov/spark -r dev -profile test,docker --outdir results
+nextflow run mityasmirnov/spark -r v0.2.0 -profile test,docker --outdir results
 ```
 
-Expected output: `results/sparkprot/paper.matrix.parquet` (9,855 genes x 147 samples), `paper.detection.parquet`, `paper.mnar.parquet`, `paper.ppm.parquet`, `paper.protrider/protrider_summary.csv`, and `results/multiqc/multiqc_report.html`.
+Expected output: `results/sparkprot/paper.matrix.parquet` (9,855 genes x 147 samples), `paper.detection.parquet`, `paper.mnar.parquet`, `paper.ppm.parquet`, `results/protrider/paper.protrider/protrider_summary.csv`, and `results/multiqc/multiqc_report.html`.
 
 Your own data:
 
 ```bash
-nextflow run mityasmirnov/spark -r dev -profile docker --input samplesheet.csv --outdir results
+nextflow run mityasmirnov/spark -r v0.2.0 -profile docker --input samplesheet.csv --outdir results
 ```
 
 Python API, one stage at a time:
@@ -82,7 +86,7 @@ The same stages are available as CLI subcommands: `sparkprot read | matrix | det
 ## Inputs and outputs
 
 - **Input:** a sample sheet with one row per quantified sample (a TMT channel or a label-free run). Columns: `sample_id`, `search_id`, `search` (path to `proteinGroups.txt[.gz]`), `run_label`, `channel`; optional `mix`, `plex`, `batch_run`, `family`, `is_bridge`, `exclude`. Details: [docs/usage.md](docs/usage.md).
-- **Outputs:** one set of files per search under `<outdir>/sparkprot/`, plus the MultiQC report. Column dictionaries: [docs/output.md](docs/output.md).
+- **Outputs:** one set of files per search under `<outdir>/sparkprot/` and `<outdir>/protrider/`, plus the MultiQC report. Column dictionaries: [docs/output.md](docs/output.md).
 
 ## Data sources
 

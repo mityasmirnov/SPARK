@@ -6,22 +6,22 @@
                     "protrider": "0.1.dev224+g1f5ded2f9"
                 },
                 "SPARKPROT_ABSQ": {
-                    "sparkprot": "0.1.0.dev0"
+                    "sparkprot": "0.2.0"
                 },
                 "SPARKPROT_DETECTION": {
-                    "sparkprot": "0.1.0.dev0"
+                    "sparkprot": "0.2.0"
                 },
                 "SPARKPROT_MATRIX": {
-                    "sparkprot": "0.1.0.dev0"
+                    "sparkprot": "0.2.0"
                 },
                 "SPARKPROT_MNAR": {
-                    "sparkprot": "0.1.0.dev0"
+                    "sparkprot": "0.2.0"
                 },
                 "SPARKPROT_READ": {
-                    "sparkprot": "0.1.0.dev0"
+                    "sparkprot": "0.2.0"
                 },
                 "Workflow": {
-                    "mityasmirnov/spark": "v0.1.0dev"
+                    "mityasmirnov/spark": "v0.2.0"
                 }
             },
             [
@@ -96,7 +96,7 @@
                 "ms1.parquet:md5,d142285ced417518d6e47f495f53aa13"
             ]
         ],
-        "timestamp": "2026-12-13T15:43:00.174383599",
+        "timestamp": "2026-12-16T17:44:12.327094454",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

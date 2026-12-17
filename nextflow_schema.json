@@ -153,6 +153,54 @@
                     "fa_icon": "fas fa-file-code"
                 }
             }
+        },
+        "complexes_options": {
+            "title": "Complexes and mitotyping",
+            "type": "object",
+            "fa_icon": "fas fa-project-diagram",
+            "description": "Optional complex scores and mitotyping on the PROTRIDER results. The step runs when --complex_membership is given.",
+            "properties": {
+                "complex_membership": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.(tsv|csv)$",
+                    "description": "Complex membership table (geneID, COMPLEX, N_subunits), e.g. from CORUM; same gene key as the protein matrix (unversioned Ensembl gene id).",
+                    "fa_icon": "fas fa-file"
+                },
+                "mito_groups": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.(tsv|csv)$",
+                    "description": "Optional mito groups in the same format, e.g. from MitoCarta.",
+                    "fa_icon": "fas fa-file"
+                },
+                "gene_to_pathway": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.(tsv|csv)$",
+                    "description": "Optional Gene, Pathway table for the mitotyping roll-ups.",
+                    "fa_icon": "fas fa-file"
+                }
+            }
+        },
+        "enrichment_options": {
+            "title": "Gene-set enrichment",
+            "type": "object",
+            "fa_icon": "fas fa-layer-group",
+            "description": "Optional ORA and preranked GSEA on the PROTRIDER results. Runs when --gene_sets is given.",
+            "properties": {
+                "gene_sets": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.gmt$",
+                    "description": "Gene sets in GMT format, with the same gene key as the protein matrix (unversioned Ensembl gene id).",
+                    "fa_icon": "fas fa-file"
+                }
+            }
         }
     },
     "allOf": [
@@ -161,6 +209,12 @@
         },
         {
             "$ref": "#/$defs/protrider_options"
+        },
+        {
+            "$ref": "#/$defs/complexes_options"
+        },
+        {
+            "$ref": "#/$defs/enrichment_options"
         },
         {
             "$ref": "#/$defs/generic_options"

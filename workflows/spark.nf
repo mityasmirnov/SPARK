@@ -10,6 +10,9 @@ include { SPARKPROT_DETECTION    } from '../modules/local/sparkprot/detection/ma
 include { SPARKPROT_MNAR         } from '../modules/local/sparkprot/mnar/main'
 include { SPARKPROT_ABSQ         } from '../modules/local/sparkprot/absq/main'
 include { PROTRIDER_FIT          } from '../modules/local/protrider/fit/main'
+include { SPARKPROT_COMPLEXES    } from '../modules/local/sparkprot/complexes/main'
+include { SPARKPROT_ORA          } from '../modules/local/sparkprot/ora/main'
+include { FGSEA_PRERANKED        } from '../modules/local/fgsea/preranked/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -42,6 +45,23 @@ workflow SPARK {
     SPARKPROT_MNAR(SPARKPROT_MATRIX.out.matrix, ch_sheet)
     SPARKPROT_ABSQ(SPARKPROT_READ.out.search)
     PROTRIDER_FIT(SPARKPROT_MATRIX.out.matrix, channel.value(file(params.protrider_config, checkIfExists: true)))
+
+    // Complex scores + mitotyping on the PROTRIDER results (optional: runs when a membership table is given)
+    if (params.complex_membership) {
+        SPARKPROT_COMPLEXES(
+            PROTRIDER_FIT.out.summary,
+            channel.value(file(params.complex_membership, checkIfExists: true)),
+            params.mito_groups     ? channel.value(file(params.mito_groups, checkIfExists: true))     : channel.value([]),
+            params.gene_to_pathway ? channel.value(file(params.gene_to_pathway, checkIfExists: true)) : channel.value([])
+        )
+    }
+
+    // Gene-set enrichment of the PROTRIDER results (optional: runs when a GMT is given): ORA of each sample's outliers, preranked GSEA on z
+    if (params.gene_sets) {
+        def ch_gmt = channel.value(file(params.gene_sets, checkIfExists: true))
+        SPARKPROT_ORA(PROTRIDER_FIT.out.summary, ch_gmt)
+        FGSEA_PRERANKED(PROTRIDER_FIT.out.summary, ch_gmt)
+    }
 
     //
     // Collate and save software versions

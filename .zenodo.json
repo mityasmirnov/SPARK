@@ -1,0 +1,40 @@
+{
+    "title": "SPARK: Stable Protein Aberration Recognition Kit",
+    "description": "<p>SPARK is a Nextflow pipeline (nf-core template) with a Python library (<code>sparkprot</code>) that turns proteomics search-engine output (MaxQuant) into a quality-controlled gene-level protein matrix and finds aberrant proteins in individual samples with PROTRIDER. It reports detection, aberrant missing values, molar ppm and protein outliers, with a MultiQC run report.</p>",
+    "upload_type": "software",
+    "creators": [
+        {
+            "name": "Smirnov, Dmitrii",
+            "orcid": "0000-0002-5802-844X",
+            "affiliation": "Helmholtz Munich; Technical University of Munich"
+        }
+    ],
+    "license": "MIT",
+    "keywords": [
+        "proteomics",
+        "mass spectrometry",
+        "TMT",
+        "outlier detection",
+        "PROTRIDER",
+        "rare disease",
+        "Nextflow",
+        "nf-core"
+    ],
+    "related_identifiers": [
+        {
+            "identifier": "10.1093/bioinformatics/btaf628",
+            "relation": "references",
+            "resource_type": "publication-article"
+        },
+        {
+            "identifier": "10.1038/s41587-020-0439-x",
+            "relation": "references",
+            "resource_type": "publication-article"
+        },
+        {
+            "identifier": "https://github.com/mityasmirnov/SPARK",
+            "relation": "isSupplementTo",
+            "resource_type": "software"
+        }
+    ]
+}

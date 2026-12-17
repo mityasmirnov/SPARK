@@ -1,0 +1,79 @@
+{
+    "synthetic scores - complexes + mitotyping": {
+        "content": [
+            "synth.complexes.parquet",
+            "synth.complexes_members.parquet",
+            {
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_COMPLEXES",
+                        "sparkprot",
+                        "0.2.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-16T17:33:39.950885735",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    },
+    "synthetic scores - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.complexes.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.complexes_members.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "2": [
+                    [
+                        "SPARKPROT_COMPLEXES",
+                        "sparkprot",
+                        "0.2.0"
+                    ]
+                ],
+                "evidence": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.complexes.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "members": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.complexes_members.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_COMPLEXES",
+                        "sparkprot",
+                        "0.2.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-16T17:33:53.315011885",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

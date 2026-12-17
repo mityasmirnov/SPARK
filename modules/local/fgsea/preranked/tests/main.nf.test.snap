@@ -1,0 +1,50 @@
+{
+    "synthetic planted sets - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.gsea.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    "versions.yml:md5,f6e4d8112a58f11c150aa12d13429d46"
+                ],
+                "gsea": [
+                    [
+                        {
+                            "id": "synth"
+                        },
+                        "synth.gsea.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_fgsea": [
+                    "versions.yml:md5,f6e4d8112a58f11c150aa12d13429d46"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-16T17:05:18.882524756",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    },
+    "synthetic planted sets": {
+        "content": [
+            10,
+            {
+                "versions_fgsea": [
+                    "versions.yml:md5,4eff432a2cc90de462d08fa763cad794"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-16T17:05:11.127097451",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

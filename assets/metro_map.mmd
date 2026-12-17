@@ -2,7 +2,8 @@
 %%metro mode: light
 %%metro line: protein | Protein data | #d4572a
 %%metro line: qc | Detection and QC | #94a3b8
-%%metro line: caller | Outlier callers | #9a3412
+%%metro line: caller | Outlier calling | #9a3412
+%%metro line: planned | Planned modules | #c8c8c8 | inactive
 graph LR
     subgraph ingest [Read and harmonise]
         search([MaxQuant search])
@@ -14,13 +15,24 @@ graph LR
         mnar[missing values]
     end
     subgraph units [Absolute units]
-        absq[molar ppm / copies]
+        absq[molar ppm]
     end
     subgraph callers [Outlier calling]
         protrider[PROTRIDER]
     end
+    subgraph downstream [Downstream]
+        complexes[complexes and mitotyping]
+        enrich[ORA and GSEA]
+    end
     subgraph report [Report]
         multiqc[MultiQC]
+    end
+    subgraph planned [Planned]
+        p1[sample and protein QC]
+        p2[copies per cell]
+        p3[peptide outliers]
+        p4[MixFit]
+        p6[differential expression]
     end
     search -->|protein,qc,caller| read
     read -->|protein,qc,caller| matrix
@@ -31,4 +43,10 @@ graph LR
     detection -->|qc| multiqc
     mnar -->|qc| multiqc
     absq -->|protein| multiqc
-    protrider -->|caller| multiqc
+    protrider -->|caller| complexes
+    complexes -->|caller| enrich
+    enrich -->|caller| multiqc
+    p1 -->|planned| p2
+    p2 -->|planned| p3
+    p3 -->|planned| p4
+    p4 -->|planned| p6

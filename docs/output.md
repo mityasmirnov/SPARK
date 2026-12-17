@@ -8,13 +8,16 @@ The directories listed below will be created in the results directory after the 
 
 ## Pipeline overview
 
-The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data with these steps. Every step writes to `<outdir>/sparkprot/`, one set of files per search (`<search_id>.*`).
+The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data with these steps. The sparkprot steps write to `<outdir>/sparkprot/` and PROTRIDER to `<outdir>/protrider/`, one set of files per search (`<search_id>.*`).
 
 - [Read](#read): MaxQuant protein groups into the SPARK schema
 - [Gene matrix](#gene-matrix): protein groups assigned to genes (lead gene with at least 2 razor + unique peptides)
 - [Detection](#detection): detection x of n per gene and sample
 - [Missing values](#missing-values): aberrant missing values and near-absent proteins
 - [Absolute units](#absolute-units): molar ppm (iBAQ)
+- [PROTRIDER](#protrider): protein outlier calls
+- [Complexes and mitotyping](#complexes-and-mitotyping): complex scores and mitotypes (optional)
+- [Gene-set enrichment](#gene-set-enrichment): ORA and GSEA per sample (optional)
 - [MultiQC](#multiqc): run report with software versions
 - [Pipeline information](#pipeline-information): run metrics
 
@@ -38,6 +41,24 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 ### Absolute units
 
 - `<search_id>.ppm.parquet`: molar ppm, genes x samples: 1e6 x (intensity / iBAQ peptides) / sum over genes. Copies per cell (histone proteomic ruler) need the id map and follow.
+
+### PROTRIDER
+
+- `<outdir>/protrider/<search_id>.protrider/`: the PROTRIDER output directory. Key file: `protrider_summary.csv`, one row per (sample, protein) with the observed and expected log intensity (natural log), z score, p value, Benjamini-Yekutieli adjusted p value, fold change and the outlier call; plus the run's `config.yaml`, fit parameters and training losses. The settings come from `--protrider_config`.
+
+### Complexes and mitotyping
+
+Written when `--complex_membership` is given.
+
+- `<outdir>/sparkprot/<search_id>.complexes.parquet`: one row per (sample, complex or mito group, score type): member-based complex scores (abundance, co-complex log-ratio, Complexome-style), their null-based p values and the mitotype roll-ups (pathway, L1 / L2 levels).
+- `<outdir>/sparkprot/<search_id>.complexes_members.parquet`: the member proteins behind each complex score.
+
+### Gene-set enrichment
+
+Written when `--gene_sets` is given.
+
+- `<outdir>/sparkprot/<search_id>.ora.tsv`: ORA per sample and direction (down / up): gene set, set size within the tested genes, number of outliers, overlap, expected overlap, fold enrichment, hypergeometric p, Benjamini-Hochberg adjusted p (per sample and direction), overlapping genes.
+- `<outdir>/fgsea/<search_id>.gsea.tsv`: preranked GSEA per sample on PROTRIDER z (fgsea): gene set, p, adjusted p, ES, NES, size, leading-edge genes.
 
 ### MultiQC
 

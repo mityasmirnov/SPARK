@@ -3,11 +3,16 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## v0.1.0dev - [unreleased<!-- TODO nf-core: replace with date on release -->]
+## v0.2.0 - [unreleased]
 
 Initial release of mityasmirnov/spark, created with the [nf-core](https://nf-co.re/) template.
 
 ### `Added`
+
+- Gene-set enrichment (optional `--gene_sets`): ORA of each sample's outliers against the tested genes (`sparkprot ora`, module `SPARKPROT_ORA`) and preranked GSEA on PROTRIDER z (module `FGSEA_PRERANKED`, fgsea as published).
+
+- Complex scores and mitotyping (`sparkprot complexes`, module `SPARKPROT_COMPLEXES`, optional `--complex_membership` / `--mito_groups` / `--gene_to_pathway`), ported from the cowrd Python port of the published R code.
+- External readers (`sparkprot.io_external`): Spectronaut wide, DIA-NN pg_matrix, MaxQuant LFQ.
 
 - `sparkprot` Python library and CLI (`read`, `matrix`, `detection`, `mnar`, `absq`, `idmap`).
 - Local modules `SPARKPROT_READ`, `SPARKPROT_MATRIX`, `SPARKPROT_DETECTION`, `SPARKPROT_MNAR`, `SPARKPROT_ABSQ` with nf-test (real + stub).
@@ -19,7 +24,8 @@ Initial release of mityasmirnov/spark, created with the [nf-core](https://nf-co.
 
 | image | tag | digest |
 | ----- | --- | ------ |
-| ghcr.io/mityasmirnov/sparkprot | 0.1.0dev | sha256:fd1803eaefaf44f9fc66a221308beff092b696a23cbb05167bb721d7624e7e10 |
+| ghcr.io/mityasmirnov/sparkprot | 0.2.0 | sha256:e6e862a49f8fbbaddc02a58dd85c26cf2285abbb1b43553e4fa3f545746ce99a |
+| ghcr.io/mityasmirnov/sparkprot | 0.1.0dev | sha256:fd1803eaefaf44f9fc66a221308beff092b696a23cbb05167bb721d7624e7e10 | (superseded)
 | ghcr.io/mityasmirnov/protrider | 1f5ded2 (fork commit 1f5ded2, CPU torch) | sha256:10c3924eeb8855cef1435ade9853f18eef7ff0dd108e6b3e8a7b163a1d3bd76d |
 
 Both are built from `docker/` on `python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016`.

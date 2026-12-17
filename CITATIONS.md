@@ -22,7 +22,13 @@
 
   > Wiśniewski JR, Hein MY, Cox J, Mann M. A "proteomic ruler" for protein copy number and concentration estimation without spike-in standards. Mol Cell Proteomics. 2014 Dec;13(12):3497-506. doi: 10.1074/mcp.M113.037309.
 
-- [PROTRIDER](https://github.com/gagneurlab/PROTRIDER) (protein outlier calling; SPARK pins the fork [mityasmirnov/PROTRIDER](https://github.com/mityasmirnov/PROTRIDER))
+- [PROTRIDER](https://doi.org/10.1093/bioinformatics/btaf628) (protein outlier calling; SPARK pins the fork [mityasmirnov/PROTRIDER](https://github.com/mityasmirnov/PROTRIDER))
+
+  > Klaproth-Andrade D, Scheller IF, Tsitsiridis G, et al. PROTRIDER: protein abundance outlier detection from mass spectrometry-based proteomics data with a conditional autoencoder. Bioinformatics. 2025;41(12). doi: 10.1093/bioinformatics/btaf628.
+
+- [fgsea](https://doi.org/10.1101/060012) (preranked GSEA)
+
+  > Korotkevich G, Sukhov V, Budin N, Shpak B, Artyomov MN, Sergushichev A. Fast gene set enrichment analysis. bioRxiv. 2016. doi: 10.1101/060012.
 
 - [MultiQC](https://pubmed.ncbi.nlm.nih.gov/27312411/)
 
