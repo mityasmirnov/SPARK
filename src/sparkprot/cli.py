@@ -308,6 +308,13 @@ def cmd_run_summary(a):
     print(json.dumps({"samples": int(len(T)), "callers": list(named), "median_calls": {c: float(T[c].median()) for c in T.columns}}))
 
 
+def cmd_batch(a):
+    from .batch import correct
+    out, qc = correct(pd.read_parquet(a.matrix), read_sheet(a.samplesheet), a.mode, a.batch_column)
+    _matrix_out(out, a.out)
+    print(json.dumps(qc))
+
+
 def cmd_mixfit(a):
     from .mixfit import call
     t, qc = call(pd.read_parquet(a.matrix), read_sheet(a.samplesheet), a.mode, a.pca_k, a.padj, a.min_detected)
@@ -422,6 +429,11 @@ def main(argv=None):
     rs = sub.add_parser("run-summary", help="caller summaries of one search -> MultiQC tables of calls per sample and caller")
     rs.add_argument("--files", nargs="+", required=True, help="protrider_summary.csv, *.mixfit_summary.csv, *.limma_outlier_summary.csv, *.peptide_gene_summary.csv, *.flagged.csv")
     rs.add_argument("--out", required=True, help="<name>_mqc.tsv"); rs.set_defaults(f=cmd_run_summary)
+
+    bc = sub.add_parser("batch", help="input batch correction before PROTRIDER: bridge_rowshift, pooled_reference (mix_median_z / none: unchanged)")
+    bc.add_argument("--matrix", required=True); bc.add_argument("--samplesheet", required=True)
+    bc.add_argument("--mode", required=True); bc.add_argument("--batch-column", default="mix"); bc.add_argument("--out", required=True)
+    bc.set_defaults(f=cmd_batch)
 
     x = sub.add_parser("mixfit", help="matrix + sample sheet (mix, is_bridge) -> MixFit outlier calls in PROTRIDER summary columns (CSV)")
     x.add_argument("--matrix", required=True); x.add_argument("--samplesheet", required=True)

@@ -178,6 +178,25 @@
                     "description": "Impute missing values of the PROTRIDER input (off by default).",
                     "help_text": "Only the PROTRIDER input is imputed; MixFit, limma, QC and the missing-value flags use the measured values. In our cohort every method lowered causal-protein recovery or added calls (top-1 -6.4 to -2.0 points; calls per proteome 17 -> 24-47), so missing-value flags are the default readout. Genes detected in fewer than 30 % of samples are dropped (ext.args --floor).",
                     "fa_icon": "fas fa-fill-drip"
+                },
+                "batch_correction": {
+                    "type": "string",
+                    "default": "mix_median_z",
+                    "enum": [
+                        "mix_median_z",
+                        "bridge_rowshift",
+                        "pooled_reference",
+                        "none"
+                    ],
+                    "description": "Batch correction of the PROTRIDER input.",
+                    "help_text": "`mix_median_z` (default, the convention of our served fits): input unchanged, z centred on the protein's batch median after the fit (column PROTEIN_ZSCORE_MIXCENTRED). `bridge_rowshift`: per batch and protein subtract (mean of the batch's bridge channels - grand mean of all bridges) on log2 values. `pooled_reference`: the same with the pooled-reference channels (`is_pool`). `none`: nothing.",
+                    "fa_icon": "fas fa-layer-group"
+                },
+                "batch_column": {
+                    "type": "string",
+                    "default": "mix",
+                    "description": "Sample-sheet column that defines the batch for --batch_correction (mix, plex, batch_run).",
+                    "fa_icon": "fas fa-columns"
                 }
             }
         },

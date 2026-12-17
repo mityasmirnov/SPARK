@@ -18,6 +18,7 @@ include { SPARKPROT_QC           } from '../modules/local/sparkprot/qc/main'
 include { SPARKPROT_LIMMAOUTLIER } from '../modules/local/sparkprot/limmaoutlier/main'
 include { SPARKPROT_RUNSUMMARY   } from '../modules/local/sparkprot/runsummary/main'
 include { SPARKPROT_CALLFLAGS    } from '../modules/local/sparkprot/callflags/main'
+include { SPARKPROT_BATCH        } from '../modules/local/sparkprot/batch/main'
 include { SPARKPROT_IMPUTE       } from '../modules/local/sparkprot/impute/main'
 include { SPARKPROT_PEPTIDES     } from '../modules/local/sparkprot/peptides/main'
 include { SPARKPROT_PEPTIDECALLS } from '../modules/local/sparkprot/peptidecalls/main'
@@ -58,8 +59,13 @@ workflow SPARK {
     SPARKPROT_ABSQ(SPARKPROT_READ.out.search, channel.value(file("${projectDir}/assets/core_histone_genes.tsv", checkIfExists: true)), channel.value(file("${projectDir}/assets/common_scale_exclude.tsv", checkIfExists: true)))
     // Optional imputation of the PROTRIDER input only (--impute; off by default: negative / neutral for causal proteins in our cohort)
     def ch_protrider_in = SPARKPROT_MATRIX.out.matrix
+    // Input batch correction (--batch_correction bridge_rowshift / pooled_reference; default mix_median_z changes no input, z is centred after the fit)
+    if (params.batch_correction in ['bridge_rowshift', 'pooled_reference']) {
+        SPARKPROT_BATCH(SPARKPROT_MATRIX.out.matrix, ch_sheet, params.batch_correction, params.batch_column)
+        ch_protrider_in = SPARKPROT_BATCH.out.matrix
+    }
     if (params.impute != 'none') {
-        SPARKPROT_IMPUTE(SPARKPROT_MATRIX.out.matrix, params.impute)
+        SPARKPROT_IMPUTE(ch_protrider_in, params.impute)
         ch_protrider_in = SPARKPROT_IMPUTE.out.matrix
     }
     PROTRIDER_FIT(ch_protrider_in, channel.value(file(params.protrider_config, checkIfExists: true)))

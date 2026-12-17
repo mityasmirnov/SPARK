@@ -1,0 +1,49 @@
+nextflow_process {
+
+    name "Test Process SPARKPROT_BATCH"
+    script "../main.nf"
+    process "SPARKPROT_BATCH"
+    tag "modules"
+    tag "modules_local"
+    tag "sparkprot"
+    tag "sparkprot/batch"
+
+    test("synthetic mixes with bridges") {
+        when {
+            process {
+                """
+                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/batch_synth/matrix.parquet", checkIfExists: true) ]
+                input[1] = file("${projectDir}/tests/data/batch_synth/samplesheet.csv", checkIfExists: true)
+                input[2] = "bridge_rowshift"
+                input[3] = "mix"
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(file(process.out.matrix[0][1]).name, process.out.findAll { key, val -> key.startsWith("versions") }).match() }
+            )
+        }
+    }
+
+    test("synthetic mixes with bridges - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/batch_synth/matrix.parquet", checkIfExists: true) ]
+                input[1] = file("${projectDir}/tests/data/batch_synth/samplesheet.csv", checkIfExists: true)
+                input[2] = "bridge_rowshift"
+                input[3] = "mix"
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}

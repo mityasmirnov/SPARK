@@ -150,6 +150,16 @@
                 ],
                 "errorMessage": "search_format: maxquant_tmt (default), spectronaut, diann or maxquant_lfq",
                 "description": "Format of the search file (optional; default MaxQuant TMT). For label-free / DIA reports, run_label is the run name in the report and channel is 0."
+            },
+            "is_pool": {
+                "type": [
+                    "boolean",
+                    "string"
+                ],
+                "meta": [
+                    "is_pool"
+                ],
+                "description": "Pooled-reference channel (a mix of all samples) of its batch (optional): the reference of --batch_correction pooled_reference."
             }
         },
         "required": [

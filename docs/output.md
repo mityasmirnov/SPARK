@@ -48,6 +48,10 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
   Fail: proteins or mix correlation below median - 5 MAD, predicted sex differs from the recorded `sex`, identity mismatch (optional identity table). Warn: missing share above median + 5 MAD, shift from the mix median > 1 log2, whole-mix shift > 3 log2, low bridge correlation, low MaxQuant identification rate of the mix (optional summary.txt), outlier burden > max(30, median + 5 MAD), ambiguous sex or identity. Samples are labelled, never removed; complex calls are withheld for failed samples.
 - `<search_id>.proteome_qc_failed.txt`, `<search_id>.proteome_qc.json` (counts per check, recorded vs predicted sex), and a MultiQC table.
 
+### Batch correction (optional)
+
+With `--batch_correction bridge_rowshift` or `pooled_reference`: `<outdir>/sparkprot/<search_id>.batch_corrected.parquet`, the PROTRIDER input after the row shift.
+
 ### Imputation (optional)
 
 With `--impute <method>`: `<outdir>/sparkprot/<search_id>.imputed.parquet`, the PROTRIDER input after imputation (genes detected in at least 30 % of samples). Off by default.
