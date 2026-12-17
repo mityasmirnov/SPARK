@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### `Added`
 
 - QC of external label-free / DIA reports (`sparkprot qc-external`): summary, imputed-export check, technical-replicate CV, replicate matching; same metrics as the cowrd external QC.
+- Pipeline run report: outlier calls per sample and caller, and mix-mate shared calls, as MultiQC tables (module `SPARKPROT_RUNSUMMARY`).
+- Call stability from PROTRIDER z intervals when present (`call_stable`, served cowrd rule).
 - Mix-median-centred z and mix-mate flags on the PROTRIDER calls (module `SPARKPROT_CALLFLAGS`; served cowrd rules).
 - Common scale for ppm and copies (per-run median of ratios over a fixed reference set without OXPHOS / ribosome; identical to the cowrd IMDhub step).
 - Copies per cell in the pipeline (histone proteomic ruler, fixed core-histone gene list as an asset; no id-map download).

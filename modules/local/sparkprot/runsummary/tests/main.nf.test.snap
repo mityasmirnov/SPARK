@@ -1,0 +1,57 @@
+{
+    "synthetic summaries": {
+        "content": [
+            {
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_RUNSUMMARY",
+                        "sparkprot",
+                        "0.3.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-17T19:24:49.302597305",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    },
+    "synthetic summaries - stub": {
+        "content": [
+            {
+                "0": [
+                    "synth.calls_mqc.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                ],
+                "1": [
+                    "synth.calls_bar_mqc.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                ],
+                "2": [
+                    [
+                        "SPARKPROT_RUNSUMMARY",
+                        "sparkprot",
+                        "0.3.0.dev0"
+                    ]
+                ],
+                "mqc": [
+                    "synth.calls_mqc.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                ],
+                "mqc_bar": [
+                    "synth.calls_bar_mqc.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                ],
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_RUNSUMMARY",
+                        "sparkprot",
+                        "0.3.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-17T19:24:55.604820258",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

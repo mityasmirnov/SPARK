@@ -64,7 +64,7 @@ With `--impute <method>`: `<outdir>/sparkprot/<search_id>.imputed.parquet`, the 
 
 ### Call flags
 
-- `<outdir>/sparkprot/<search_id>.protrider.flagged.csv`: the PROTRIDER summary plus `PROTEIN_ZSCORE_MIXCENTRED` (z minus the gene's median z in the sample's TMT mix), `n_mixmates_also_outlier` (rows with |z| > 2: other samples of the same mix with |z| > 2 in the same gene and direction) and `mixmate_shared` (at least 2 such mix-mates). Shared calls are flagged, never removed.
+- `<outdir>/sparkprot/<search_id>.protrider.flagged.csv`: the PROTRIDER summary plus `PROTEIN_ZSCORE_MIXCENTRED` (z minus the gene's median z in the sample's TMT mix), `n_mixmates_also_outlier` (rows with |z| > 2: other samples of the same mix with |z| > 2 in the same gene and direction) and `mixmate_shared` (at least 2 such mix-mates). Shared calls are flagged, never removed. With z intervals in the PROTRIDER output (`PROTEIN_ZSCORE_q025` / `_q975`; PROTRIDER fork with confidence intervals by subsampling, newer than the pinned image) also `call_stable`: false when the interval of a call reaches |z| < 2; without intervals it is empty (not assessed). PROTRIDER's own `STABLE_CALL` (called in at least 80 % of subsample fits) is kept unchanged.
 
 ### Complexes and mitotyping
 

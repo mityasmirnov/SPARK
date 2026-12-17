@@ -19,3 +19,11 @@ def test_mixmate_shared_and_centring():
     assert pd.isna(r.loc[("S5", "G3"), "mixmate_shared"]) or abs(r.loc[("S5", "G3"), "PROTEIN_ZSCORE"]) > 2
     assert abs(out.groupby([out.sampleID.map(dict(zip(samples, mix))), "proteinID"]).PROTEIN_ZSCORE_MIXCENTRED.median()).max() < 1e-9
     assert qc["calls_mixmate_shared"] == 3
+
+
+def test_call_stability_from_intervals():
+    t = pd.DataFrame({"sampleID": ["S1", "S1", "S2", "S2"], "proteinID": ["G1", "G2", "G1", "G2"], "PROTEIN_ZSCORE": [-5.0, 4.0, -4.5, 0.1],
+                      "PROTEIN_ZSCORE_q025": [-6.0, 1.5, -5.5, -1.0], "PROTEIN_ZSCORE_q975": [-3.5, 5.0, -1.0, 1.0], "PROTEIN_outlier": [True, True, True, False]})
+    out, qc = flag(t, pd.DataFrame({"sample_id": ["S1", "S2"], "mix": ["a", "b"]}))
+    assert list(out.call_stable[:3]) == [True, False, False] and pd.isna(out.call_stable[3])
+    assert qc["calls_assessed"] == 3 and qc["calls_stable"] == 1

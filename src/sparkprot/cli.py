@@ -243,6 +243,24 @@ def cmd_qc_external(a):
     print(json.dumps({k: v for k, v in res.items() if k != "identity"}, default=str))
 
 
+CALLER_FILES = (("protrider_summary.csv", "PROTRIDER"), (".mixfit_summary.csv", "MixFit"), (".limma_outlier_summary.csv", "limma one vs rest"),
+                (".peptide_gene_summary.csv", "peptide outliers"))
+
+
+def cmd_run_summary(a):
+    from .run_summary import calls_table, write_mqc
+    named, flagged = {}, None
+    for f in a.files:
+        if f.endswith(".flagged.csv"):
+            flagged = f; continue
+        for suffix, name in CALLER_FILES:
+            if f.endswith(suffix):
+                named[name] = f
+    T = calls_table(named, flagged)
+    write_mqc(T, a.out)
+    print(json.dumps({"samples": int(len(T)), "callers": list(named), "median_calls": {c: float(T[c].median()) for c in T.columns}}))
+
+
 def cmd_mixfit(a):
     from .mixfit import call
     t, qc = call(pd.read_parquet(a.matrix), read_sheet(a.samplesheet), a.mode, a.pca_k, a.padj, a.min_detected)
@@ -353,6 +371,10 @@ def main(argv=None):
     xq.add_argument("--runs", help="CSV run, sample: which runs are replicates of one sample"); xq.add_argument("--q-max", type=float, default=0.01)
     xq.add_argument("--out", required=True, help="summary JSON"); xq.add_argument("--runs-out", required=True, help="per-run table (TSV / parquet)")
     xq.set_defaults(f=cmd_qc_external)
+
+    rs = sub.add_parser("run-summary", help="caller summaries of one search -> MultiQC tables of calls per sample and caller")
+    rs.add_argument("--files", nargs="+", required=True, help="protrider_summary.csv, *.mixfit_summary.csv, *.limma_outlier_summary.csv, *.peptide_gene_summary.csv, *.flagged.csv")
+    rs.add_argument("--out", required=True, help="<name>_mqc.tsv"); rs.set_defaults(f=cmd_run_summary)
 
     x = sub.add_parser("mixfit", help="matrix + sample sheet (mix, is_bridge) -> MixFit outlier calls in PROTRIDER summary columns (CSV)")
     x.add_argument("--matrix", required=True); x.add_argument("--samplesheet", required=True)

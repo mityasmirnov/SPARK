@@ -1,0 +1,44 @@
+nextflow_process {
+
+    name "Test Process SPARKPROT_RUNSUMMARY"
+    script "../main.nf"
+    process "SPARKPROT_RUNSUMMARY"
+    tag "modules"
+    tag "modules_local"
+    tag "sparkprot"
+    tag "sparkprot/runsummary"
+
+    test("synthetic summaries") {
+        when {
+            process {
+                """
+                input[0] = [ [ id:"synth" ], [ file("${projectDir}/tests/data/complexcalls_synth/protrider_summary.csv.gz", checkIfExists: true) ] ]
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.mqc[0]).readLines()[0].startsWith("# id:") },
+                { assert snapshot(process.out.findAll { key, val -> key.startsWith("versions") }).match() }
+            )
+        }
+    }
+
+    test("synthetic summaries - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = [ [ id:"synth" ], [ file("${projectDir}/tests/data/complexcalls_synth/protrider_summary.csv.gz", checkIfExists: true) ] ]
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}

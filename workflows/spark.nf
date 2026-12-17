@@ -16,6 +16,7 @@ include { SPARKPROT_MIXFIT       } from '../modules/local/sparkprot/mixfit/main'
 include { SPARKPROT_COMPLEXCALLS } from '../modules/local/sparkprot/complexcalls/main'
 include { SPARKPROT_QC           } from '../modules/local/sparkprot/qc/main'
 include { SPARKPROT_LIMMAOUTLIER } from '../modules/local/sparkprot/limmaoutlier/main'
+include { SPARKPROT_RUNSUMMARY   } from '../modules/local/sparkprot/runsummary/main'
 include { SPARKPROT_CALLFLAGS    } from '../modules/local/sparkprot/callflags/main'
 include { SPARKPROT_IMPUTE       } from '../modules/local/sparkprot/impute/main'
 include { SPARKPROT_PEPTIDES     } from '../modules/local/sparkprot/peptides/main'
@@ -117,6 +118,13 @@ workflow SPARK {
         SPARKPROT_ORA(PROTRIDER_FIT.out.summary, ch_gmt)
         FGSEA_PRERANKED(PROTRIDER_FIT.out.summary, ch_gmt)
     }
+
+    // Run report: calls per sample and caller into MultiQC (every caller that ran for a search)
+    def ch_calls = PROTRIDER_FIT.out.summary.mix(SPARKPROT_CALLFLAGS.out.flagged, SPARKPROT_PEPTIDECALLS.out.summary)
+    if (run_mixfit)            { ch_calls = ch_calls.mix(SPARKPROT_MIXFIT.out.summary) }
+    if (params.limma_outliers) { ch_calls = ch_calls.mix(SPARKPROT_LIMMAOUTLIER.out.summary) }
+    SPARKPROT_RUNSUMMARY(ch_calls.groupTuple())
+    ch_multiqc_files = ch_multiqc_files.mix(SPARKPROT_RUNSUMMARY.out.mqc, SPARKPROT_RUNSUMMARY.out.mqc_bar)
 
     //
     // Collate and save software versions
