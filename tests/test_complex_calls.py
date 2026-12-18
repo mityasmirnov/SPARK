@@ -30,7 +30,10 @@ def test_planted_complex_called_and_null_calibrated():
     assert qc["calls"] <= 6  # null cells: about nominal at padj < 0.1
     assert 0.02 < qc["cells_p_lt_0.05"] < 0.09
     assert t.loc[t["sample"] == "S30", "complex_call"].sum() == 0 and t.loc[t["sample"] == "S30", "complex_call_withheld"].eq(1).all()
+    assert hit.call == 1 and hit.complex_n_down == hit.n_quantified        # the optimised rule calls the planted loss too
+    assert t.call.sum() <= 3
     one = t[(t["sample"] == "S09") & (t.complex == "CX011")].iloc[0]
+    assert one.call == 0
     assert one.complex_call == 0 or one.complex_single_member_driven == 1  # one member never passes as a clean complex call
 
 

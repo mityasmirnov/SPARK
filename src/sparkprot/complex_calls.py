@@ -12,7 +12,11 @@ Calibration of the complex score (cowrd attach_complex_calibration.py + attach_c
   p         scaled-t fitted to the left and right tail separately, per stratum of quantified members (2-3, 4-6, 7-12, 13+; < 2,000 values per
             tail falls back to the pooled fit); two-sided p = min(1, 2 x directional).
   call      BH within the sample; call = padj < 0.1 and |complex_z| >= 2; withheld (0) for samples listed as QC-failed.
-  driven    complex_single_member_driven (called cells): the mean z of the other members is less than half of the complex's mean z.
+  rule      `call` = the optimised complex rule served by default since 2026-11-16 (cowrd attach_complex_rule.py; chosen on solved patients,
+            held out: 18 % of causal complexes found vs 8 % with the padj call, specificity 99.7 %): complex_z <= -3, >= 3 observed members,
+            >= 1 member and >= 30 % of members with z <= -2, not carried by one member; withheld for QC-failed samples. complex_call keeps the
+            padj call above (padj < 0.1 and |complex_z| >= 2).
+  driven    complex_single_member_driven (all cells): the mean z of the other members is above half of the complex mean (one member carries it).
 """
 from __future__ import annotations
 
@@ -189,20 +193,28 @@ def call_complexes(summary: pd.DataFrame, membership: pd.DataFrame, plex: pd.Ser
     t["complex_padj"] = _bh_within(t.complex_p.to_numpy(), t["sample"].to_numpy())
     t["complex_call_withheld"] = t["sample"].isin(failed or set()).astype("int16")
     t["complex_call"] = ((t.complex_padj < THRESHOLD) & (t.complex_z.abs() >= MIN_Z) & (t.complex_call_withheld == 0)).astype("int16")
-    # single-member driven (called cells): mean z of the other members < half of the complex's mean z
-    drv = np.full(len(t), np.nan)
-    for k in np.flatnonzero(t.complex_call.to_numpy() == 1):
-        mem = [g for g in sets[t.unit.iat[k]] if g in G.index]
-        v = G.loc[mem, t["sample"].iat[k]].dropna().to_numpy()
-        if len(v) < 2:
-            drv[k] = 1.0; continue
-        top = np.argmax(np.abs(v)); rest = np.delete(v, top).mean()
-        drv[k] = float(abs(rest) < 0.5 * abs(v.mean()))
-    t["complex_single_member_driven"] = drv
+    # optimised rule features from the observed members (served attach_complex_rule.rule_features)
+    gix = {g: i for i, g in enumerate(G.index)}; cix = {c: j for j, c in enumerate(G.columns)}
+    V = G.to_numpy(float)
+    n_down = np.zeros(len(t)); others = np.full(len(t), np.nan); mean = t.mean_z.to_numpy(float)
+    for unit, rows in t.groupby("unit").indices.items():
+        idx = [gix[g] for g in sets[unit] if g in gix]
+        X = V[np.ix_(idx, [cix[x] for x in t["sample"].to_numpy()[rows]])]
+        obs = ~np.isnan(X); n = obs.sum(0)
+        n_down[rows] = (np.where(obs, X, np.inf) <= -2).sum(0)
+        tot = np.where(obs, X, 0).sum(0); mn = np.where(obs, X, np.inf).min(0)
+        others[rows] = np.where(n > 1, (tot - mn) / np.maximum(n - 1, 1), np.nan)
+    single = (t.n_quantified.to_numpy() > 1) & (others > 0.5 * mean)
+    t["complex_n_down"] = n_down.astype(int)
+    t["complex_single_member_driven"] = single.astype(float)
+    rule = ((t.complex_z <= -3) & (t.n_quantified >= 3) & (t.complex_n_down >= 1) & (t.complex_n_down / t.n_quantified >= 0.3) & ~single
+            & (t.complex_call_withheld == 0))
+    t["complex_call_rule"] = rule.astype("int16")
+    t["call"] = t.complex_call_rule
     t = t.rename(columns={"unit": "complex"})
     qc = {"samples": int(t["sample"].nunique()), "complexes": int(t.complex.nunique()), "cells": int(len(t)), "null": null,
-          "cells_p_lt_0.05": round(float(np.nanmean(t.complex_p < 0.05)), 4), "calls": int(t.complex_call.sum()),
-          "calls_per_sample_median": float(t.groupby("sample").complex_call.sum().median()),
+          "cells_p_lt_0.05": round(float(np.nanmean(t.complex_p < 0.05)), 4), "calls": int(t.call.sum()), "calls_padj_rule": int(t.complex_call.sum()),
+          "calls_per_sample_median": float(t.groupby("sample").call.sum().median()),
           "fits": {f"{a}/{b}": (None if f is None else {"df": f.df, "scale": round(f.scale, 4), "n": f.n_null}) for (a, b), f in fits.items()}}
     return t, qc
 
