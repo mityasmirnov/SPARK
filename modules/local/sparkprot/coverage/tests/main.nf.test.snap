@@ -1,0 +1,106 @@
+{
+    "paper tmt10 - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.coverage_levels.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.missing_mechanism.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.detection_curve.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "3": [
+                    [
+                        "paper.coverage_curve_mqc.tsv:md5,d41d8cd98f00b204e9800998ecf8427e",
+                        "paper.coverage_levels_mqc.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "4": [
+                    [
+                        "SPARKPROT_COVERAGE",
+                        "sparkprot",
+                        "0.3.0.dev0"
+                    ]
+                ],
+                "curve": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.detection_curve.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "levels": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.coverage_levels.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "mechanism": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "paper.missing_mechanism.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "mqc": [
+                    [
+                        "paper.coverage_curve_mqc.tsv:md5,d41d8cd98f00b204e9800998ecf8427e",
+                        "paper.coverage_levels_mqc.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_COVERAGE",
+                        "sparkprot",
+                        "0.3.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-18T12:12:51.162295307",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    },
+    "paper tmt10": {
+        "content": [
+            "paper.coverage_levels.tsv",
+            {
+                "versions_sparkprot": [
+                    [
+                        "SPARKPROT_COVERAGE",
+                        "sparkprot",
+                        "0.3.0.dev0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-18T12:12:39.918760223",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

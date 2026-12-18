@@ -56,6 +56,12 @@ With `--batch_correction bridge_rowshift` or `pooled_reference`: `<outdir>/spark
 
 With `--impute <method>`: `<outdir>/sparkprot/<search_id>.imputed.parquet`, the PROTRIDER input after imputation (genes detected in at least 30 % of samples). Off by default.
 
+### Coverage
+
+- `<search_id>.coverage_levels.tsv`: per group (each plex, else each run block or mix) and overall: samples, proteins, missing share, proteins analysable at d70 / d50 / d30 (quantified in at least 70 / 50 / 30 % of the samples; d70 is the served default) and the missing share among them.
+- `<search_id>.missing_mechanism.tsv` (TMT): share of the missing cells that are mix-wide (no channel of the mix has the protein) or channel-specific (other channels of the mix have it).
+- `<search_id>.detection_curve.tsv`: proteins analysable at each level when only N samples are measured (random subsets, 20 draws per N; median and 5-95 % range), per group and overall; a line plot in the MultiQC report.
+
 ### Absolute units
 
 - `<search_id>.ppm.parquet`: molar ppm, genes x samples: 1e6 x (intensity / iBAQ peptides) / sum over genes.

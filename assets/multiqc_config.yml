@@ -4,6 +4,10 @@ report_comment: >
 report_section_order:
   spark_proteome_qc:
     order: 300
+  spark_detection_levels:
+    order: 290
+  spark_detection_curve:
+    order: 280
   spark_calls_per_sample:
     order: 200
   spark_calls_bar:
@@ -22,5 +26,7 @@ disable_version_detection: true
 custom_content:
   order:
     - spark_proteome_qc
+    - spark_detection_levels
+    - spark_detection_curve
     - spark_calls_per_sample
     - spark_calls_bar

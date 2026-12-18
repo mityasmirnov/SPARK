@@ -11,6 +11,9 @@
                 "SPARKPROT_CALLFLAGS": {
                     "sparkprot": "0.3.0.dev0"
                 },
+                "SPARKPROT_COVERAGE": {
+                    "sparkprot": "0.3.0.dev0"
+                },
                 "SPARKPROT_DETECTION": {
                     "sparkprot": "0.3.0.dev0"
                 },
@@ -47,16 +50,24 @@
                 "multiqc/multiqc_data/multiqc_software_versions.txt",
                 "multiqc/multiqc_data/multiqc_sources.txt",
                 "multiqc/multiqc_data/multiqc_spark_calls_per_sample.txt",
+                "multiqc/multiqc_data/multiqc_spark_detection_curve.txt",
+                "multiqc/multiqc_data/multiqc_spark_detection_levels.txt",
                 "multiqc/multiqc_data/multiqc_spark_proteome_qc.txt",
                 "multiqc/multiqc_plots",
                 "multiqc/multiqc_plots/pdf",
                 "multiqc/multiqc_plots/pdf/spark_calls_per_sample.pdf",
+                "multiqc/multiqc_plots/pdf/spark_detection_curve.pdf",
+                "multiqc/multiqc_plots/pdf/spark_detection_levels.pdf",
                 "multiqc/multiqc_plots/pdf/spark_proteome_qc.pdf",
                 "multiqc/multiqc_plots/png",
                 "multiqc/multiqc_plots/png/spark_calls_per_sample.png",
+                "multiqc/multiqc_plots/png/spark_detection_curve.png",
+                "multiqc/multiqc_plots/png/spark_detection_levels.png",
                 "multiqc/multiqc_plots/png/spark_proteome_qc.png",
                 "multiqc/multiqc_plots/svg",
                 "multiqc/multiqc_plots/svg/spark_calls_per_sample.svg",
+                "multiqc/multiqc_plots/svg/spark_detection_curve.svg",
+                "multiqc/multiqc_plots/svg/spark_detection_levels.svg",
                 "multiqc/multiqc_plots/svg/spark_proteome_qc.svg",
                 "multiqc/multiqc_report.html",
                 "pipeline_info",
@@ -85,11 +96,16 @@
                 "sparkprot/paper.clinical_table.tsv",
                 "sparkprot/paper.copies.parquet",
                 "sparkprot/paper.copies_common.parquet",
+                "sparkprot/paper.coverage_curve_mqc.tsv",
+                "sparkprot/paper.coverage_levels.tsv",
+                "sparkprot/paper.coverage_levels_mqc.tsv",
                 "sparkprot/paper.detection.parquet",
+                "sparkprot/paper.detection_curve.tsv",
                 "sparkprot/paper.full_table.parquet",
                 "sparkprot/paper.genes.tsv",
                 "sparkprot/paper.matrix.parquet",
                 "sparkprot/paper.matrix.tsv.gz",
+                "sparkprot/paper.missing_mechanism.tsv",
                 "sparkprot/paper.mnar.parquet",
                 "sparkprot/paper.ppm.parquet",
                 "sparkprot/paper.ppm_common.parquet",
@@ -108,6 +124,8 @@
             [
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
                 "multiqc_spark_calls_per_sample.txt:md5,290a1c5e91cfe570ebafb0fe0b6d631e",
+                "multiqc_spark_detection_curve.txt:md5,6fb0ac137e5e0f1a3a0ad11b605ff7ff",
+                "multiqc_spark_detection_levels.txt:md5,7c350f325373749e1bf62d6fe8ca6823",
                 "multiqc_spark_proteome_qc.txt:md5,00fb1e2f78f76b08e2eb148093d5063c",
                 "additional_info.csv:md5,c26ec517947394a65bc23e0da34fd98f",
                 "config.yaml:md5,6290f7e9c13e2780fb3c1e43fdc6cf12",
@@ -130,11 +148,16 @@
                 "paper.clinical_table.tsv:md5,d43895c2185fc608abca2a3537c08da1",
                 "paper.copies.parquet:md5,c4a4c8100304a5b20e153fdc388ba94f",
                 "paper.copies_common.parquet:md5,1a35cf9f54777b0ab7419e6625dc7b0d",
+                "paper.coverage_curve_mqc.tsv:md5,89be222a59faf962791c66fdae225891",
+                "paper.coverage_levels.tsv:md5,0753b68c3b16d32609a052b3d4efa263",
+                "paper.coverage_levels_mqc.tsv:md5,0b8d0e08097ee51727a85df63d1e6f69",
                 "paper.detection.parquet:md5,9e3100652f93c3c3e7e1d95c15dd02fc",
+                "paper.detection_curve.tsv:md5,5c0dab181b517c768849e162e9f92112",
                 "paper.full_table.parquet:md5,9c49bcaef72d3d7524abe372ff628d73",
                 "paper.genes.tsv:md5,94780a37fcacab5208a5b0b679f4aeed",
                 "paper.matrix.parquet:md5,0ac8823c4b8450e708eeb7f9f0c138e2",
                 "paper.matrix.tsv.gz:md5,7fbc3c4b5c9b8f2c850b026d9aa18b1e",
+                "paper.missing_mechanism.tsv:md5,90a7abfd96945ece046aa6d815ba3938",
                 "paper.mnar.parquet:md5,bcd40dd4385d6da71a0f21b1eb2f7b06",
                 "paper.ppm.parquet:md5,79cc8baa3ebbc3a3d388b78f88e2b213",
                 "paper.ppm_common.parquet:md5,7507c0a96ac21249b29e18d4c638f471",
@@ -150,7 +173,7 @@
                 "ms1.parquet:md5,d142285ced417518d6e47f495f53aa13"
             ]
         ],
-        "timestamp": "2026-12-18T01:13:46.276496414",
+        "timestamp": "2026-12-18T12:18:53.214766592",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

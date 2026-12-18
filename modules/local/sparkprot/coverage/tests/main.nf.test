@@ -1,0 +1,65 @@
+nextflow_process {
+
+    name "Test Process SPARKPROT_COVERAGE"
+    script "../main.nf"
+    process "SPARKPROT_COVERAGE"
+    tag "modules"
+    tag "modules_local"
+    tag "sparkprot"
+    tag "sparkprot/coverage"
+
+    setup {
+        run("SPARKPROT_READ") {
+            script "../../read/main.nf"
+            process {
+                """
+                input[0] = [ [ id:"paper" ], file("https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/paper_tmt10/proteinGroups.txt.gz", checkIfExists: true) ]
+                input[1] = file("https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/paper_tmt10/samplesheet_pipeline.csv", checkIfExists: true)
+                """
+            }
+        }
+        run("SPARKPROT_MATRIX") {
+            script "../../matrix/main.nf"
+            process {
+                """
+                input[0] = SPARKPROT_READ.out.search
+                """
+            }
+        }
+    }
+
+    test("paper tmt10") {
+        when {
+            process {
+                """
+                input[0] = SPARKPROT_MATRIX.out.matrix
+                input[1] = file("https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/paper_tmt10/samplesheet_pipeline.csv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(file(process.out.levels[0][1]).name, process.out.findAll { key, val -> key.startsWith("versions") }).match() }
+            )
+        }
+    }
+
+    test("paper tmt10 - stub") {
+        options "-stub"
+        when {
+            process {
+                """
+                input[0] = SPARKPROT_MATRIX.out.matrix
+                input[1] = file("https://raw.githubusercontent.com/mityasmirnov/SPARK/dev/tests/data/paper_tmt10/samplesheet_pipeline.csv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}

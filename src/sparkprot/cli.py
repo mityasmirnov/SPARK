@@ -356,6 +356,30 @@ def cmd_merge(a):
     print(json.dumps({"searches": len(mats), "samples": int(M.shape[1]), "genes": int(M.shape[0])}))
 
 
+def cmd_coverage(a):
+    from .coverage import curve, levels, mechanism
+    M = pd.read_parquet(a.matrix); sh = read_sheet(a.samplesheet).set_index("sample_id")
+    M = M[[c for c in M.columns if c in sh.index]]
+    gcol = next((c for c in ("plex", "batch_run", "mix") if c in sh and sh[c].notna().any() and sh[c].astype(str).ne("").any()), None)
+    grp = sh[gcol].astype(str) if gcol else None
+    L = levels(M, grp); L.insert(0, "grouped_by", gcol or "none")
+    write_table(L, a.levels)
+    mech = mechanism(M, sh["mix"]) if "mix" in sh and sh["mix"].notna().any() else pd.DataFrame(columns=["mechanism", "cells", "share_of_missing"])
+    write_table(mech, a.mechanism)
+    C = curve(M, grp, draws=a.draws); write_table(C, a.curve)
+    if a.mqc_prefix:
+        W = C.assign(series=C.group + " " + C.level).pivot(index="series", columns="N", values="proteins_median")
+        with open(f"{a.mqc_prefix}_curve_mqc.tsv", "w") as fh:
+            fh.write("# id: 'spark_detection_curve'\n# section_name: 'Proteins analysable versus number of samples'\n"
+                     "# description: 'x = number of samples measured (random subsets, median of the draws); y = proteins quantified in at least 70 / 50 / 30 % of them (d70 / d50 / d30), per group and overall.'\n"
+                     "# plot_type: 'linegraph'\n# pconfig:\n#     xlab: 'samples (N)'\n#     ylab: 'proteins analysable'\n")
+            W.to_csv(fh, sep="\t")
+        with open(f"{a.mqc_prefix}_levels_mqc.tsv", "w") as fh:
+            fh.write("# id: 'spark_detection_levels'\n# section_name: 'Coverage per group'\n# description: 'Proteins analysable at d70 / d50 / d30 and missing shares, per group (plex, run block or mix) and overall.'\n# plot_type: 'table'\n")
+            L.drop(columns="grouped_by").to_csv(fh, sep="\t", index=False)
+    print(json.dumps({"grouped_by": gcol, "groups": int(len(L)), "missing_share": float(L.loc[L.group == "all", "missing_share"].iloc[0])}))
+
+
 def cmd_mixfit(a):
     from .mixfit import call
     t, qc = call(pd.read_parquet(a.matrix), read_sheet(a.samplesheet), a.mode, a.pca_k, a.padj, a.min_detected)
@@ -488,6 +512,11 @@ def main(argv=None):
     mg.add_argument("--matrices", nargs="+", required=True); mg.add_argument("--genes", nargs="+", required=True)
     mg.add_argument("--ppm", nargs="*"); mg.add_argument("--copies", nargs="*"); mg.add_argument("--common-exclude")
     mg.add_argument("--samplesheet", required=True); mg.add_argument("--prefix", required=True); mg.set_defaults(f=cmd_merge)
+
+    cv = sub.add_parser("coverage", help="coverage per plex / run block (d70 / d50 / d30), missing-value mechanism, proteins analysable versus N")
+    cv.add_argument("--matrix", required=True); cv.add_argument("--samplesheet", required=True); cv.add_argument("--draws", type=int, default=20)
+    cv.add_argument("--levels", required=True); cv.add_argument("--mechanism", required=True); cv.add_argument("--curve", required=True)
+    cv.add_argument("--mqc-prefix"); cv.set_defaults(f=cmd_coverage)
 
     x = sub.add_parser("mixfit", help="matrix + sample sheet (mix, is_bridge) -> MixFit outlier calls in PROTRIDER summary columns (CSV)")
     x.add_argument("--matrix", required=True); x.add_argument("--samplesheet", required=True)

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### `Added`
 
 - QC of external label-free / DIA reports (`sparkprot qc-external`): summary, imputed-export check, technical-replicate CV, replicate matching; same metrics as the cowrd external QC.
+- Coverage per plex / run block and proteins analysable versus the number of samples (module `SPARKPROT_COVERAGE`, d70 / d50 / d30 as in cowrd ClinVal CV-19; MultiQC line plot and table); missing-value mechanism (mix-wide / channel-specific).
 - `--merge_searches`: all searches of a sheet become one cohort (first search in sheet order wins per sample; ppm / copies merged the same way, common scale over the cohort); every later step runs once (outputs `cohort.*`). ppm and copies are now computed in INGEST.
 - Full and clinical result tables per search (module `SPARKPROT_TABLES`; layer-B join of the output spec; optional `--detectability` coefficients).
 - The workflow is split into local subworkflows INGEST, CALLERS, QUALITY and DOWNSTREAM; MultiQC puts the proteome QC first, then the calls per sample.
