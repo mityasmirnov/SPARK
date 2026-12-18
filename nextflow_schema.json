@@ -36,6 +36,12 @@
                     "type": "string",
                     "description": "MultiQC report title. Printed as page header, used for filename if not otherwise specified.",
                     "fa_icon": "fas fa-file-signature"
+                },
+                "merge_searches": {
+                    "type": "boolean",
+                    "description": "Merge all searches of the sample sheet into one cohort before the callers.",
+                    "help_text": "A sample takes its values from the first search (in sheet order) that carries it; ppm and copies are merged the same way and the common scale is recomputed over the cohort. All later steps run once on the cohort (outputs named cohort.*). Off by default: different tissues or external reports must not be pooled.",
+                    "fa_icon": "fas fa-object-group"
                 }
             }
         },

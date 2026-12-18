@@ -1,0 +1,33 @@
+nextflow_process {
+
+    name "Test Process SPARKPROT_MERGE"
+    script "../main.nf"
+    process "SPARKPROT_MERGE"
+    tag "modules"
+    tag "modules_local"
+    tag "sparkprot"
+    tag "sparkprot/merge"
+
+    test("two searches") {
+        when {
+            process {
+                """
+                def d = "${projectDir}/tests/data/merge_synth"
+                input[0] = [ file("\$d/sB.matrix.parquet"), file("\$d/sA.matrix.parquet") ]
+                input[1] = [ file("\$d/sA.genes.tsv"), file("\$d/sB.genes.tsv") ]
+                input[2] = [ file("\$d/sA.ppm.parquet"), file("\$d/sB.ppm.parquet") ]
+                input[3] = [ file("\$d/sA.copies.parquet"), file("\$d/sB.copies.parquet") ]
+                input[4] = file("\$d/samplesheet.csv")
+                input[5] = file("${projectDir}/assets/common_scale_exclude.tsv")
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.genes[0][1]).readLines().size() == 21 },
+                { assert snapshot(process.out.findAll { key, val -> key.startsWith("versions") }).match() }
+            )
+        }
+    }
+}

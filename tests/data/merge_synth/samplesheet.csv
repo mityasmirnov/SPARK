@@ -1,0 +1,6 @@
+sample_id,search_id,search,run_label,channel
+S1,sA,x.txt,r,1
+S2,sA,x.txt,r,1
+S3,sA,x.txt,r,1
+S4,sB,x.txt,r,1
+S5,sB,x.txt,r,1

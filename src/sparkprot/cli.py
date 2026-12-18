@@ -336,6 +336,26 @@ def cmd_tables(a):
     print(json.dumps({"cells": int(len(t)), "cells_without_value": int(t.z.isna().sum()), "genome_wide_calls": int((t.call_level == "genome-wide").sum())}))
 
 
+def cmd_merge(a):
+    """Per-search outputs -> one cohort: a sample takes its values from the first search (sheet order) that carries it (served builder rule)."""
+    order = list(dict.fromkeys(read_sheet(a.samplesheet).get("search_id", pd.Series(dtype=str)).astype(str)))
+    by = lambda files, suffix: {Path(f).name[: -len(suffix)]: f for f in files}  # noqa: E731
+    ordered = lambda d: [d[k] for k in order if k in d] + [d[k] for k in d if k not in order]  # noqa: E731
+    mats = [pd.read_parquet(f) for f in ordered(by(a.matrices, ".matrix.parquet"))]
+    M, src = rules.merge_first_wins(mats)
+    _matrix_out(M, f"{a.prefix}.matrix.parquet")
+    M.rename_axis("gene").to_csv(f"{a.prefix}.matrix.tsv.gz", sep="\t", na_rep="")
+    G = pd.concat([pd.read_csv(f, sep="\t", dtype=str) for f in ordered(by(a.genes, ".genes.tsv"))], ignore_index=True)
+    G.groupby("gene", sort=False).agg(lambda x: ";".join(dict.fromkeys(v for v in x.dropna() if v))).reset_index().to_csv(f"{a.prefix}.genes.tsv", sep="\t", index=False)
+    ex = _exclude(a.common_exclude) if a.common_exclude else set()
+    for name, files in (("ppm", a.ppm or []), ("copies", a.copies or [])):
+        parts = [x for x in (pd.read_parquet(f) for f in ordered(by(files, f".{name}.parquet"))) if not x.empty]
+        W = rules.merge_first_wins(parts)[0] if parts else pd.DataFrame()
+        _matrix_out(W, f"{a.prefix}.{name}.parquet")
+        _matrix_out(absq.common_scale(W, ex)[0] if not W.empty else W, f"{a.prefix}.{name}_common.parquet")
+    print(json.dumps({"searches": len(mats), "samples": int(M.shape[1]), "genes": int(M.shape[0])}))
+
+
 def cmd_mixfit(a):
     from .mixfit import call
     t, qc = call(pd.read_parquet(a.matrix), read_sheet(a.samplesheet), a.mode, a.pca_k, a.padj, a.min_detected)
@@ -463,6 +483,11 @@ def main(argv=None):
         tb.add_argument(o)
     tb.add_argument("--fit-id", default="default", help="fit id in the detectability coefficients"); tb.add_argument("--caller", default="PROTRIDER")
     tb.set_defaults(f=cmd_tables)
+
+    mg = sub.add_parser("merge", help="per-search matrices, gene meta, ppm, copies -> one cohort (first search in sheet order wins per sample)")
+    mg.add_argument("--matrices", nargs="+", required=True); mg.add_argument("--genes", nargs="+", required=True)
+    mg.add_argument("--ppm", nargs="*"); mg.add_argument("--copies", nargs="*"); mg.add_argument("--common-exclude")
+    mg.add_argument("--samplesheet", required=True); mg.add_argument("--prefix", required=True); mg.set_defaults(f=cmd_merge)
 
     x = sub.add_parser("mixfit", help="matrix + sample sheet (mix, is_bridge) -> MixFit outlier calls in PROTRIDER summary columns (CSV)")
     x.add_argument("--matrix", required=True); x.add_argument("--samplesheet", required=True)
