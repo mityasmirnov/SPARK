@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Differential expression, group vs group, with limma as published (module `LIMMA_DE`, optional `--contrasts`; groups and covariates are sample-sheet columns); the matrix step also writes a TSV copy for R steps.
 - MixFit, a second outlier caller without an autoencoder (module `SPARKPROT_MIXFIT`, optional `--mixfit`; port of the cowrd caller with identical z, checked to 0.0 difference): mix effect from the other samples of the mix and the bridge replicates (BLUP), optional cross-fitted PCA, p-values from a Student t fitted to all z; output in the PROTRIDER summary columns. New: without bridges in the cohort the shared mix variance comes from the mix medians (the original needs bridges).
 
-## v0.2.0 - [unreleased]
+## v0.2.0 - 2026-12-17
 
 Initial release of mityasmirnov/spark, created with the [nf-core](https://nf-co.re/) template.
 

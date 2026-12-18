@@ -28,7 +28,7 @@ Available now (modules with tests):
 - can impute the PROTRIDER input (optional, off by default: no gain in our benchmark);
 - writes a [MultiQC](https://multiqc.info) run report with the QC table and software versions.
 
-The modules after v0.2.0 are on the `dev` branch until the next release. Planned (scoped in [docs/DESIGN.md](docs/DESIGN.md)): label-free / DIA input in the pipeline (readers exist in the library), a common normalised scale for copies, clinical and full result tables.
+The modules after v0.2.0 are on the `dev` branch until the next release ([draft notes](docs/release_notes/v0.3.0.md)). Planned (scoped in [docs/DESIGN.md](docs/DESIGN.md)): label-free / DIA input in the pipeline (readers exist in the library), a common normalised scale for copies, clinical and full result tables.
 
 ## Installation
 

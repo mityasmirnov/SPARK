@@ -15,6 +15,7 @@ graph LR
         detection[detection]
         mnar[missing values]
         qc[proteome QC and sex]
+        coverage[coverage vs N]
     end
     subgraph units [Absolute units]
         absq[ppm and copies per cell]
@@ -29,6 +30,7 @@ graph LR
         complexes[complex calls and mitotypes]
         enrich[ORA and GSEA]
         de[differential expression]
+        tables[result tables]
     end
     subgraph report [Report]
         multiqc[MultiQC]
@@ -46,7 +48,9 @@ graph LR
     peptides -->|peptide| peptidecalls
     mixfit -->|caller| complexes
     protrider -->|caller| enrich
+    protrider -->|caller| tables
     matrix -->|qc| qc
+    matrix -->|qc| coverage
     detection -->|qc| multiqc
     mnar -->|qc| multiqc
     qc -->|qc| multiqc
