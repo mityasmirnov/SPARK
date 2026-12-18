@@ -100,10 +100,10 @@ def cmd_matrix(a):
         M = gene_matrix_by_symbol(s)
         g = lead_gene(s); g = g[g != ""]
         write_table(pd.DataFrame({"search_id": s.search_id, "group_ids": g.index.to_series().groupby(g.to_numpy()).agg(";".join),
-                                  "n_groups": g.groupby(g.to_numpy()).size(), "gene_assignment_rule": "lead_gene_symbol"}).rename_axis("gene"), a.meta)
+                                  "n_groups": g.groupby(g.to_numpy()).size(), "gene_assignment_rule": "lead_gene_symbol"}).rename_axis("gene").reset_index(), a.meta)
     else:
         M = rules.gene_matrix(s, a.rule)
-        write_table(rules.gene_meta(s, a.rule), a.meta)
+        write_table(rules.gene_meta(s, a.rule).rename_axis("gene").reset_index(), a.meta)  # keep the gene key (it was dropped before 0.3.0)
     _matrix_out(M, a.out)
     if a.tsv:  # plain-text copy for R steps (limma): genes x samples, linear intensity, empty = missing
         M.rename_axis("gene").to_csv(a.tsv, sep="\t", na_rep="")
@@ -315,6 +315,27 @@ def cmd_batch(a):
     print(json.dumps(qc))
 
 
+def cmd_tables(a):
+    from . import detectability
+    from .tables import clinical_table, full_table
+    opt = lambda f, rd: rd(f) if f else None  # noqa: E731
+    pq_ = lambda f: opt(f, pd.read_parquet)  # noqa: E731
+    sheet = read_sheet(a.samplesheet)
+    det = pd.read_parquet(a.detection)
+    D = None
+    if a.detectability:
+        coef = detectability.load(a.detectability)
+        genes = det.gene.unique()
+        d50, d75 = (detectability.detect(genes, a.fit_id, coef, lf)["p"].to_numpy() for lf in (-1.0, -2.0))
+        D = pd.DataFrame({"ensembl_gene_id": genes, "detect_p50": d50, "detect_p75": d75})
+    t = full_table(det, pd.read_parquet(a.mnar), _summary(a.scores), sheet, flagged=opt(a.flagged, _summary),
+                   ppm=pq_(a.ppm), copies=pq_(a.copies), ppm_common=pq_(a.ppm_common), copies_common=pq_(a.copies_common),
+                   gene_meta=opt(a.genes, lambda f: pd.read_csv(f, sep="\t")), qc=opt(a.qc, lambda f: pd.read_csv(f, sep="\t", dtype={"sample_id": str})),
+                   detect=D, caller=a.caller)
+    write_table(t, a.full); write_table(clinical_table(t), a.clinical)
+    print(json.dumps({"cells": int(len(t)), "cells_without_value": int(t.z.isna().sum()), "genome_wide_calls": int((t.call_level == "genome-wide").sum())}))
+
+
 def cmd_mixfit(a):
     from .mixfit import call
     t, qc = call(pd.read_parquet(a.matrix), read_sheet(a.samplesheet), a.mode, a.pca_k, a.padj, a.min_detected)
@@ -434,6 +455,14 @@ def main(argv=None):
     bc.add_argument("--matrix", required=True); bc.add_argument("--samplesheet", required=True)
     bc.add_argument("--mode", required=True); bc.add_argument("--batch-column", default="mix"); bc.add_argument("--out", required=True)
     bc.set_defaults(f=cmd_batch)
+
+    tb = sub.add_parser("tables", help="full and clinical result tables: one row per (sample, gene), unmeasured cells included")
+    for o in ("--detection", "--mnar", "--scores", "--samplesheet", "--full", "--clinical"):
+        tb.add_argument(o, required=True)
+    for o in ("--flagged", "--ppm", "--copies", "--ppm-common", "--copies-common", "--genes", "--qc", "--detectability"):
+        tb.add_argument(o)
+    tb.add_argument("--fit-id", default="default", help="fit id in the detectability coefficients"); tb.add_argument("--caller", default="PROTRIDER")
+    tb.set_defaults(f=cmd_tables)
 
     x = sub.add_parser("mixfit", help="matrix + sample sheet (mix, is_bridge) -> MixFit outlier calls in PROTRIDER summary columns (CSV)")
     x.add_argument("--matrix", required=True); x.add_argument("--samplesheet", required=True)

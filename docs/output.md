@@ -66,6 +66,11 @@ With `--impute <method>`: `<outdir>/sparkprot/<search_id>.imputed.parquet`, the 
 
 - `<outdir>/protrider/<search_id>.protrider/`: the PROTRIDER output directory. Key file: `protrider_summary.csv`, one row per (sample, protein) with the observed and expected log intensity (natural log), z score, p value, Benjamini-Yekutieli adjusted p value, fold change and the outlier call; plus the run's `config.yaml`, fit parameters and training losses. The settings come from `--protrider_config`.
 
+### Result tables
+
+- `<outdir>/sparkprot/<search_id>.full_table.parquet`: one row per (sample, gene) of the matrix, including cells without a value (they carry detection and missing-value columns with empty statistics). The PROTRIDER summary columns are kept as they are. Added: lower_snake copies (`z`, `log2fc`, `p`, `padj`), `fc_pct` (100 x (2^log2fc - 1)), `call_level` (genome-wide: padj < 0.1 and |z| >= 2; nominal: |z| >= 1.96; none), `rank_in_sample` / `rank_in_gene` (by p, with their n), detection x of n per mix and overall, missing-value flags and reasons, ppm and copies (raw and common scale), `abundance_class`, call flags (mix-centred z, mix-mate, stability), gene meta (`protein_qc_low`), sample QC and the sample-sheet context (mix, plex, batch_run, channel).
+- `<outdir>/sparkprot/<search_id>.clinical_table.tsv`: the short table a clinician reads: z, fold change in %, p, padj, call level, ranks and detection as "k of n", missing-value flag and reason, abundance class, copies per cell, call stability, mix-mate flag, sample QC, protein QC; `detect_p50` / `detect_p75` with `--detectability`.
+
 ### Call flags
 
 - `<outdir>/sparkprot/<search_id>.protrider.flagged.csv`: the PROTRIDER summary plus `PROTEIN_ZSCORE_MIXCENTRED` (z minus the gene's median z in the sample's TMT mix), `n_mixmates_also_outlier` (rows with |z| > 2: other samples of the same mix with |z| > 2 in the same gene and direction) and `mixmate_shared` (at least 2 such mix-mates). Shared calls are flagged, never removed. With z intervals in the PROTRIDER output (`PROTEIN_ZSCORE_q025` / `_q975`; PROTRIDER fork with confidence intervals by subsampling, newer than the pinned image) also `call_stable`: false when the interval of a call reaches |z| < 2; without intervals it is empty (not assessed). PROTRIDER's own `STABLE_CALL` (called in at least 80 % of subsample fits) is kept unchanged.

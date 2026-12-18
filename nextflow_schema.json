@@ -197,6 +197,13 @@
                     "default": "mix",
                     "description": "Sample-sheet column that defines the batch for --batch_correction (mix, plex, batch_run).",
                     "fa_icon": "fas fa-columns"
+                },
+                "detectability": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "Optional directory with cohort-calibrated detectability coefficients (detect_p50 / detect_p75 in the result tables).",
+                    "help_text": "gene_sensitivity.parquet, fit_scale.parquet and manifest.json; not shipped (cohort-specific). Without it the detectability columns are left out.",
+                    "fa_icon": "fas fa-eye"
                 }
             }
         },

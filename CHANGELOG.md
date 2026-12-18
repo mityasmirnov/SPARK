@@ -5,9 +5,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## v0.3.0dev - [unreleased]
 
+### `Fixed`
+
+- `<search_id>.genes.tsv` (gene meta of the matrix step) now carries the gene key; in v0.2.0 it was dropped, so the file could not be joined.
+
 ### `Added`
 
 - QC of external label-free / DIA reports (`sparkprot qc-external`): summary, imputed-export check, technical-replicate CV, replicate matching; same metrics as the cowrd external QC.
+- Full and clinical result tables per search (module `SPARKPROT_TABLES`; layer-B join of the output spec; optional `--detectability` coefficients).
 - The workflow is split into local subworkflows INGEST, CALLERS, QUALITY and DOWNSTREAM; MultiQC puts the proteome QC first, then the calls per sample.
 - Input batch correction by config (`--batch_correction` mix_median_z (default) / bridge_rowshift / pooled_reference / none; `--batch_column`; new optional sample-sheet column `is_pool`).
 - Label-free / DIA input in the pipeline (`search_format`: spectronaut, diann, maxquant_lfq): runs mapped by `run_label`, groups filtered and summed by lead gene symbol; QC sex check by symbol; ppm / copies empty for these searches.

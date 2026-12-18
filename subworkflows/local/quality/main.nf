@@ -20,5 +20,9 @@ workflow QUALITY {
 
     emit:
     failed = SPARKPROT_QC.out.failed   // [ meta, QC-failed sample ids ]
+    qc     = SPARKPROT_QC.out.qc
+    // per-search inputs of the result tables, joined by meta: detection, mnar, ppm, copies, ppm_common, copies_common
+    table_inputs = SPARKPROT_DETECTION.out.detection.join(SPARKPROT_MNAR.out.mnar).join(SPARKPROT_ABSQ.out.ppm).join(SPARKPROT_ABSQ.out.copies)
+                       .join(SPARKPROT_ABSQ.out.ppm_common).join(SPARKPROT_ABSQ.out.copies_common)
     mqc    = SPARKPROT_QC.out.mqc
 }

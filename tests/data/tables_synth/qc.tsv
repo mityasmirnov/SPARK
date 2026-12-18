@@ -1,0 +1,11 @@
+sample_id	qc_status	qc_reasons
+S0	pass	
+S1	pass	
+S2	pass	
+S3	pass	
+S4	pass	
+S5	pass	
+S6	pass	
+S7	pass	
+S8	pass	
+S9	warn	median_shift

@@ -1,0 +1,34 @@
+nextflow_process {
+
+    name "Test Process SPARKPROT_TABLES"
+    script "../main.nf"
+    process "SPARKPROT_TABLES"
+    tag "modules"
+    tag "modules_local"
+    tag "sparkprot"
+    tag "sparkprot/tables"
+
+
+    test("synthetic search") {
+        when {
+            process {
+                """
+                def d = "${projectDir}/tests/data/tables_synth"
+                input[0] = [ [ id:"synth" ], file("\$d/detection.parquet"), file("\$d/mnar.parquet"), file("\$d/protrider_summary.csv"), file("\$d/flagged.csv"),
+                             file("\$d/ppm.parquet"), file("\$d/copies.parquet"), file("\$d/ppm_common.parquet"), file("\$d/copies_common.parquet"),
+                             file("\$d/genes.tsv"), file("\$d/qc.tsv") ]
+                input[1] = file("\$d/samplesheet.csv")
+                input[2] = []
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.clinical[0][1]).readLines().size() == 401 },
+                { assert path(process.out.clinical[0][1]).readLines()[0].contains("call_level") },
+                { assert snapshot(process.out.findAll { key, val -> key.startsWith("versions") }).match() }
+            )
+        }
+    }
+}

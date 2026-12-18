@@ -1,0 +1,11 @@
+sample_id,search_id,search,run_label,channel,mix
+S0,synth,x.txt,a,1,a
+S1,synth,x.txt,a,2,a
+S2,synth,x.txt,a,3,a
+S3,synth,x.txt,a,4,a
+S4,synth,x.txt,a,5,a
+S5,synth,x.txt,b,1,b
+S6,synth,x.txt,b,2,b
+S7,synth,x.txt,b,3,b
+S8,synth,x.txt,b,4,b
+S9,synth,x.txt,b,5,b

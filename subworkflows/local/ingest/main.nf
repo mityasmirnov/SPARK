@@ -18,5 +18,6 @@ workflow INGEST {
     search          = SPARKPROT_READ.out.search
     matrix          = SPARKPROT_MATRIX.out.matrix
     matrix_tsv      = SPARKPROT_MATRIX.out.matrix_tsv
+    genes           = SPARKPROT_MATRIX.out.genes
     peptide_matrix  = SPARKPROT_PEPTIDES.out.matrix
 }
