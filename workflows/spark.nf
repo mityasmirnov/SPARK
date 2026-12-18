@@ -4,27 +4,10 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
-include { SPARKPROT_READ         } from '../modules/local/sparkprot/read/main'
-include { SPARKPROT_MATRIX       } from '../modules/local/sparkprot/matrix/main'
-include { SPARKPROT_DETECTION    } from '../modules/local/sparkprot/detection/main'
-include { SPARKPROT_MNAR         } from '../modules/local/sparkprot/mnar/main'
-include { SPARKPROT_ABSQ         } from '../modules/local/sparkprot/absq/main'
-include { PROTRIDER_FIT          } from '../modules/local/protrider/fit/main'
-include { PROTRIDER_FIT as PROTRIDER_FIT_PEPTIDES } from '../modules/local/protrider/fit/main'
-include { SPARKPROT_COMPLEXES    } from '../modules/local/sparkprot/complexes/main'
-include { SPARKPROT_MIXFIT       } from '../modules/local/sparkprot/mixfit/main'
-include { SPARKPROT_COMPLEXCALLS } from '../modules/local/sparkprot/complexcalls/main'
-include { SPARKPROT_QC           } from '../modules/local/sparkprot/qc/main'
-include { SPARKPROT_LIMMAOUTLIER } from '../modules/local/sparkprot/limmaoutlier/main'
-include { SPARKPROT_RUNSUMMARY   } from '../modules/local/sparkprot/runsummary/main'
-include { SPARKPROT_CALLFLAGS    } from '../modules/local/sparkprot/callflags/main'
-include { SPARKPROT_BATCH        } from '../modules/local/sparkprot/batch/main'
-include { SPARKPROT_IMPUTE       } from '../modules/local/sparkprot/impute/main'
-include { SPARKPROT_PEPTIDES     } from '../modules/local/sparkprot/peptides/main'
-include { SPARKPROT_PEPTIDECALLS } from '../modules/local/sparkprot/peptidecalls/main'
-include { SPARKPROT_ORA          } from '../modules/local/sparkprot/ora/main'
-include { FGSEA_PRERANKED        } from '../modules/local/fgsea/preranked/main'
-include { LIMMA_DE               } from '../modules/local/limma/de/main'
+include { INGEST                 } from '../subworkflows/local/ingest/main'
+include { CALLERS                } from '../subworkflows/local/callers/main'
+include { QUALITY                } from '../subworkflows/local/quality/main'
+include { DOWNSTREAM             } from '../subworkflows/local/downstream/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -52,85 +35,12 @@ workflow SPARK {
     def ch_multiqc_files = channel.empty()
     def ch_sheet = channel.value(file(params.input, checkIfExists: true))
 
-    SPARKPROT_READ(ch_samplesheet, ch_sheet)
-    SPARKPROT_MATRIX(SPARKPROT_READ.out.search)
-    SPARKPROT_DETECTION(SPARKPROT_MATRIX.out.matrix, ch_sheet)
-    SPARKPROT_MNAR(SPARKPROT_MATRIX.out.matrix, ch_sheet)
-    SPARKPROT_ABSQ(SPARKPROT_READ.out.search, channel.value(file("${projectDir}/assets/core_histone_genes.tsv", checkIfExists: true)), channel.value(file("${projectDir}/assets/common_scale_exclude.tsv", checkIfExists: true)))
-    // Optional imputation of the PROTRIDER input only (--impute; off by default: negative / neutral for causal proteins in our cohort)
-    def ch_protrider_in = SPARKPROT_MATRIX.out.matrix
-    // Input batch correction (--batch_correction bridge_rowshift / pooled_reference; default mix_median_z changes no input, z is centred after the fit)
-    if (params.batch_correction in ['bridge_rowshift', 'pooled_reference']) {
-        SPARKPROT_BATCH(SPARKPROT_MATRIX.out.matrix, ch_sheet, params.batch_correction, params.batch_column)
-        ch_protrider_in = SPARKPROT_BATCH.out.matrix
-    }
-    if (params.impute != 'none') {
-        SPARKPROT_IMPUTE(ch_protrider_in, params.impute)
-        ch_protrider_in = SPARKPROT_IMPUTE.out.matrix
-    }
-    PROTRIDER_FIT(ch_protrider_in, channel.value(file(params.protrider_config, checkIfExists: true)))
-
-    // MixFit: mix-aware outlier caller (mix effect from the mix's other samples + bridge replicates). Runs with --mixfit,
-    // and whenever complexes are scored from MixFit z (the cowrd default: MixFit complex scores kept over the PROTRIDER family, 2026-11-11)
+    INGEST(ch_samplesheet, ch_peptides, ch_sheet)
+    CALLERS(INGEST.out.matrix, INGEST.out.peptide_matrix, ch_sheet)
     def run_mixfit = params.mixfit || (params.complex_membership && params.complex_caller == 'mixfit')
-    if (run_mixfit) {
-        SPARKPROT_MIXFIT(SPARKPROT_MATRIX.out.matrix, ch_sheet)
-    }
-
-    // limma one-sample-against-the-rest outliers as in the proteomics paper (optional: --limma_outliers; TMT mix as covariate)
-    if (params.limma_outliers) {
-        SPARKPROT_LIMMAOUTLIER(SPARKPROT_MATRIX.out.matrix, ch_sheet)
-    }
-
-    // Peptide-level outliers (searches with a peptides column): gene-unique peptides, PROTRIDER on peptides, mix-centred z, Simes per gene
-    SPARKPROT_PEPTIDES(ch_peptides, ch_sheet)
-    PROTRIDER_FIT_PEPTIDES(SPARKPROT_PEPTIDES.out.matrix, channel.value(file(params.protrider_config, checkIfExists: true)))
-    SPARKPROT_PEPTIDECALLS(PROTRIDER_FIT_PEPTIDES.out.summary, ch_sheet)
-
-    // Mix-median-centred z and mix-mate flags on the PROTRIDER calls (served conventions; flags shown, nothing removed)
-    SPARKPROT_CALLFLAGS(PROTRIDER_FIT.out.summary, ch_sheet)
-
-    // Proteome QC: fail / warn labels per sample (never removes samples), sex from chrY proteins; outlier burden from MixFit if run, else PROTRIDER
-    SPARKPROT_QC(SPARKPROT_MATRIX.out.matrix.join(run_mixfit ? SPARKPROT_MIXFIT.out.summary : PROTRIDER_FIT.out.summary), ch_sheet)
-    ch_multiqc_files = ch_multiqc_files.mix(SPARKPROT_QC.out.mqc)
-
-    // Complex scores + mitotyping on MixFit (default) or PROTRIDER z (optional: runs when a membership table is given)
-    if (params.complex_membership) {
-        def ch_scores = params.complex_caller == 'mixfit' ? SPARKPROT_MIXFIT.out.summary : PROTRIDER_FIT.out.summary
-        // calibrated complex calls + pathway mitotypes (the served cowrd chain)
-        SPARKPROT_COMPLEXCALLS(
-            ch_scores.join(SPARKPROT_QC.out.failed),     // calls withheld for QC-failed samples
-            channel.value(file(params.complex_membership, checkIfExists: true)),
-            params.gene_to_pathway ? channel.value(file(params.gene_to_pathway, checkIfExists: true)) : channel.value([]),
-            ch_sheet
-        )
-        // member-level complex scores (abundance, co-complex ratios, Complexome-style) and mitotyping roll-ups
-        SPARKPROT_COMPLEXES(
-            ch_scores,
-            channel.value(file(params.complex_membership, checkIfExists: true)),
-            params.mito_groups     ? channel.value(file(params.mito_groups, checkIfExists: true))     : channel.value([]),
-            params.gene_to_pathway ? channel.value(file(params.gene_to_pathway, checkIfExists: true)) : channel.value([])
-        )
-    }
-
-    // Differential expression, group vs group (optional: runs when a contrasts sheet is given; groups / covariates are sample-sheet columns)
-    if (params.contrasts) {
-        LIMMA_DE(SPARKPROT_MATRIX.out.matrix_tsv, ch_sheet, channel.value(file(params.contrasts, checkIfExists: true)))
-    }
-
-    // Gene-set enrichment of the PROTRIDER results (optional: runs when a GMT is given): ORA of each sample's outliers, preranked GSEA on z
-    if (params.gene_sets) {
-        def ch_gmt = channel.value(file(params.gene_sets, checkIfExists: true))
-        SPARKPROT_ORA(PROTRIDER_FIT.out.summary, ch_gmt)
-        FGSEA_PRERANKED(PROTRIDER_FIT.out.summary, ch_gmt)
-    }
-
-    // Run report: calls per sample and caller into MultiQC (every caller that ran for a search)
-    def ch_calls = PROTRIDER_FIT.out.summary.mix(SPARKPROT_CALLFLAGS.out.flagged, SPARKPROT_PEPTIDECALLS.out.summary)
-    if (run_mixfit)            { ch_calls = ch_calls.mix(SPARKPROT_MIXFIT.out.summary) }
-    if (params.limma_outliers) { ch_calls = ch_calls.mix(SPARKPROT_LIMMAOUTLIER.out.summary) }
-    SPARKPROT_RUNSUMMARY(ch_calls.groupTuple())
-    ch_multiqc_files = ch_multiqc_files.mix(SPARKPROT_RUNSUMMARY.out.mqc, SPARKPROT_RUNSUMMARY.out.mqc_bar)
+    QUALITY(INGEST.out.search, INGEST.out.matrix, run_mixfit ? CALLERS.out.mixfit : CALLERS.out.protrider, ch_sheet)
+    DOWNSTREAM(CALLERS.out.protrider, CALLERS.out.mixfit, CALLERS.out.all_calls, QUALITY.out.failed, INGEST.out.matrix_tsv, ch_sheet)
+    ch_multiqc_files = ch_multiqc_files.mix(QUALITY.out.mqc, DOWNSTREAM.out.mqc)
 
     //
     // Collate and save software versions
