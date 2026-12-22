@@ -14,4 +14,4 @@ dependencies:
   - joblib
   - pip
   - pip:
-      - "spark-proteomics @ git+https://github.com/mityasmirnov/SPARK@8a9563efeabccc91af4bc23f442706f960c23dbc"
+      - "spark-proteomics @ git+https://github.com/mityasmirnov/SPARK@330d02d7debbda46e4754e1072ec3a63f49717c8"
