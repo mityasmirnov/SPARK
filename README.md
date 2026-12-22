@@ -8,7 +8,7 @@ It is a Nextflow pipeline (nf-core template) with a Python library (`sparkprot`)
 
 _Metro map: available steps in colour, planned modules in grey. The overview schema below shows the full design._
 
-> **Status: in development.** Read, gene matrix, detection, missing values and molar ppm run as Nextflow modules (tested with nf-test). PROTRIDER, QC and the result tables are being added; see [docs/NFCORE_AUDIT.md](docs/NFCORE_AUDIT.md) and [docs/DESIGN.md](docs/DESIGN.md).
+> **Status: in development.** Read, gene matrix, detection, missing values and molar ppm run as Nextflow modules (tested with nf-test). PROTRIDER, QC and the result tables are being added.
 
 ![SPARK overview](docs/figures/spark_overview.png)
 
@@ -24,7 +24,7 @@ Available now (modules with tests):
 - runs gene-set enrichment: ORA of each sample's outliers and preranked GSEA with fgsea (optional, with your GMT);
 - writes a [MultiQC](https://multiqc.info) run report with software versions.
 
-Planned (scoped in [docs/DESIGN.md](docs/DESIGN.md)): copies per cell as a pipeline step, the QC block, differential expression (limma), MixFit, peptide outliers, label-free / DIA input in the pipeline (readers exist in the library), clinical and full result tables.
+Planned: copies per cell as a pipeline step, the QC block, differential expression (limma), MixFit, peptide outliers, label-free / DIA input in the pipeline (readers exist in the library), clinical and full result tables.
 
 ## Installation
 
@@ -97,10 +97,6 @@ The same stages are available as CLI subcommands: `sparkprot read | matrix | det
 | Ensembl gene / transcript / protein ↔ UniProt map and GTF | release 115 (default, configurable) | Ensembl: no restrictions on use | none (downloaded by `sparkprot idmap`) | [ensembl.org](https://www.ensembl.org/info/about/legal/disclaimer.html) | Ensembl |
 | UniProt accessions (through the Ensembl map) | with the Ensembl release | CC BY 4.0 | none | [uniprot.org](https://www.uniprot.org/help/license) | UniProt Consortium |
 | HGNC symbols | download date in the id-map manifest | HGNC data are freely available ([HGNC terms](https://www.genenames.org/about/)) | none | [genenames.org](https://www.genenames.org) | HGNC |
-
-## Benchmarks
-
-Aggregation level (2026-12-09; 10-plex TMT fibroblast cohort, aggregate results only): keying the matrix by gene, transcript, protein or protein group gives the same detection of causal proteins in solved cases. UniProt keys lose 4 of 60 quantified causal genes. Gene is therefore the default. Figure, setup and numbers: [docs/benchmarks](docs/benchmarks/README.md).
 
 ## Citation
 

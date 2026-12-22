@@ -1,16 +1,14 @@
-"""MNAR = an aberrant MISSING VALUE (owner definition 2026-12-09), plus a secondary low-intensity flag; one row per (gene, sample) with a readable reason.
+"""MNAR = an aberrant MISSING VALUE, plus a secondary low-intensity flag; one row per (gene, sample) with a readable reason.
 
-Rules as decided by analysis (cowrd register A-2026-12-09-28, docs/projects/spark/MNAR_FOLD_RULE_2026-12-09.md; cut-offs chosen by nested person-grouped CV,
-the same choice in 100 of 100 outer folds; served from cowrd release v15.88). Values are log2, median-centred per sample. Mix-mates = the other samples of the
-same TMT mix, the sample's own family left out (optional `family` column in the sheet); cohort = all samples outside the family.
+Values are log2, median-centred per sample. Mix-mates = the other samples of the same TMT mix, the sample's own family left out (optional `family` column
+in the sheet); cohort = all samples outside the family.
   missing_value  (primary flag)    no value in this sample although every mix-mate (at least 3) and at least 90 % of the cohort quantify the protein
   near_absent    (secondary flag)  quantified, but at least 4 times below the median of the same protein in the mix-mates that quantify it (at least 3)
   missing        not flagged: no value, but the mix-mates / cohort do not meet the rule (reason says how many quantify it)
   few_mates      no value, fewer than 3 mix-mates quantify the protein (not assessable)
   never_seen     no value in any sample
   detected       otherwise
-On 297 solved causal pairs (served cowrd matrix): missing_value 1.0 % of causal pairs at 0 false flags per control proteome; near_absent 22.2 % at 18;
-the old rule (>= 8x below the COHORT median) 14.5 % at 180 (it flags proteins that are low in a whole mix, the mix-mate artefact).
+The reference is the mix, not the cohort: a protein that is low in a whole mix is a batch effect, not an aberrant sample.
 """
 from __future__ import annotations
 

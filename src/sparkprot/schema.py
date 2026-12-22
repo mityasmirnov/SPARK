@@ -1,4 +1,4 @@
-"""Common SPARK schema (docs/DESIGN.md section 2): what every search-engine adapter returns.
+"""Common SPARK schema: what every search-engine adapter returns.
 
 In memory a search is a `Search`:
   groups  one row per protein group (columns GROUP_COLS; engine names kept in `groups.attrs["source_columns"]`)
