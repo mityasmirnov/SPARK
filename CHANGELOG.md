@@ -5,33 +5,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## v0.3.0dev - [unreleased]
 
+### `Changed`
+
+- The default PROTRIDER null is Gaussian (`assets/protrider_config.yml`; it was Student-t in v0.2.0).
+- `--batch_correction mix_median_z` (default) now centres z and log2 fold change on the batch median and recomputes p, adjusted p and the calls; every later step reads these calls (`<search_id>.protrider_calls.csv`). A gene measured in fewer than 5 samples of the batch is not centred; a Student-t fit keeps its per-protein degrees of freedom.
+
 ### `Fixed`
 
+- `exclude` in the sample sheet now leaves the sample out of every step, as documented; before, only MixFit and limma honoured it and PROTRIDER fitted the sample.
+- PROTRIDER gets one reference channel (`is_bridge` / `is_pool`), the best covered one, instead of one per mix: many copies of one sample were learned as normal. The input of the fit is written to `<search_id>.protrider_input.parquet`.
+- MixFit drops rarely detected proteins (below 70 % of the samples, was 30 %) before it centres the samples.
+- `--merge_searches` also merges the peptide matrices (one peptide fit for the cohort instead of one per search).
+- The conda environments of the sparkprot modules install the current library (they pinned a commit without the new subcommands); `ci/run_local_ci.sh` now checks this and builds the image the modules use.
 - `<search_id>.genes.tsv` (gene meta of the matrix step) now carries the gene key; in v0.2.0 it was dropped, so the file could not be joined.
 
 ### `Added`
 
-- QC of external label-free / DIA reports (`sparkprot qc-external`): summary, imputed-export check, technical-replicate CV, replicate matching; same metrics as the cowrd external QC.
-- Coverage per plex / run block and proteins analysable versus the number of samples (module `SPARKPROT_COVERAGE`, d70 / d50 / d30 as in cowrd ClinVal CV-19; MultiQC line plot and table); missing-value mechanism (mix-wide / channel-specific).
+- QC of external label-free / DIA reports (`sparkprot qc-external`): summary, imputed-export check, technical-replicate CV, replicate matching.
+- Coverage per plex / run block and proteins analysable versus the number of samples (module `SPARKPROT_COVERAGE`, d70 / d50 / d30; MultiQC line plot and table); missing-value mechanism (mix-wide / channel-specific).
 - `--merge_searches`: all searches of a sheet become one cohort (first search in sheet order wins per sample; ppm / copies merged the same way, common scale over the cohort); every later step runs once (outputs `cohort.*`). ppm and copies are now computed in INGEST.
 - Full and clinical result tables per search (module `SPARKPROT_TABLES`; layer-B join of the output spec; optional `--detectability` coefficients).
 - The workflow is split into local subworkflows INGEST, CALLERS, QUALITY and DOWNSTREAM; MultiQC puts the proteome QC first, then the calls per sample.
 - Input batch correction by config (`--batch_correction` mix_median_z (default) / bridge_rowshift / pooled_reference / none; `--batch_column`; new optional sample-sheet column `is_pool`).
 - Label-free / DIA input in the pipeline (`search_format`: spectronaut, diann, maxquant_lfq): runs mapped by `run_label`, groups filtered and summed by lead gene symbol; QC sex check by symbol; ppm / copies empty for these searches.
 - Pipeline run report: outlier calls per sample and caller, and mix-mate shared calls, as MultiQC tables (module `SPARKPROT_RUNSUMMARY`).
-- Call stability from PROTRIDER z intervals when present (`call_stable`, served cowrd rule).
-- Mix-median-centred z and mix-mate flags on the PROTRIDER calls (module `SPARKPROT_CALLFLAGS`; served cowrd rules).
-- Common scale for ppm and copies (per-run median of ratios over a fixed reference set without OXPHOS / ribosome; identical to the cowrd IMDhub step).
+- Call stability from PROTRIDER z intervals when present (`call_stable`).
+- Mix-mate flags on the PROTRIDER calls (module `SPARKPROT_CALLFLAGS`).
+- Common scale for ppm and copies (per-run median of ratios over a fixed reference set without OXPHOS / ribosome; checked against our reference implementation).
 - Copies per cell in the pipeline (histone proteomic ruler, fixed core-histone gene list as an asset; no id-map download).
-- Peptide-level outliers for searches with a `peptides` column in the sample sheet (modules `SPARKPROT_PEPTIDES`, PROTRIDER on gene-unique peptides, `SPARKPROT_PEPTIDECALLS`): peptide z centred on the TMT-mix median, Simes per gene, BY per sample; identical to the served cowrd track.
-- Optional imputation of the PROTRIDER input (`--impute` mindet / qrilc / knn / svd / missforest; off by default, the cowrd benchmark found no gain); same code and seeds as the cowrd benchmark.
-- limma outliers, each sample against the rest as in the proteomics paper (module `SPARKPROT_LIMMAOUTLIER`, optional `--limma_outliers`): closed form of the paper's limma model with the TMT mix as a factor; equal to R limma on complete rows (p to 1e-11), identical to the evaluated cowrd version.
-- Proteome QC per sample (module `SPARKPROT_QC`): fail / warn checks as in our cohort (proteins, mix correlation, missing share, shifts, bridge correlation, outlier burden, sex from chrY proteins against the new optional `sex` column, optional identity and MaxQuant identification rate); table in MultiQC; identical flag rules to cowrd.
-- Complex calls: `call` is now the optimised rule served by default since 2026-11-16 (standardised mean z <= -3, >= 3 members, >= 30 % of members at z <= -2, not single-member driven); the padj call stays in `complex_call`. Identical to the served rule features. On our cohort SPARK reproduces 83 % of the served rule calls from the raw searches (complex z r = 0.97).
-- Calibrated complex calls and pathway mitotypes as served in our cohort (module `SPARKPROT_COMPLEXCALLS`): per-complex standardised mean z, plex / sample adjustment, leave-one-sample-out scaled-t null by member stratum, BH within sample, call at padj < 0.1 and |z| >= 2, single-member flag; identical to the cowrd chain (0.0 difference in every step).
-- Complex scores from MixFit z by default (`--complex_caller`, as in our cohort analysis); mitotypes written as their own table.
+- Peptide-level outliers for searches with a `peptides` column in the sample sheet (modules `SPARKPROT_PEPTIDES`, PROTRIDER on gene-unique peptides, `SPARKPROT_PEPTIDECALLS`): peptide z centred on the TMT-mix median, Simes per gene, BY per sample.
+- Optional imputation of the PROTRIDER input (`--impute` mindet / qrilc / knn / svd / missforest; off by default).
+- limma outliers, each sample against the rest as in the proteomics paper (module `SPARKPROT_LIMMAOUTLIER`, optional `--limma_outliers`): closed form of the paper's limma model with the TMT mix as a factor; equal to R limma on complete rows (p to 1e-11).
+- Proteome QC per sample (module `SPARKPROT_QC`): fail / warn checks (proteins, mix correlation, missing share, shifts, bridge correlation, outlier burden, sex from chrY proteins against the new optional `sex` column, optional identity and MaxQuant identification rate); table in MultiQC.
+- Complex calls: `call` is now a rule on the members (standardised mean z <= -3, >= 3 members, >= 30 % of members at z <= -2, not single-member driven); the padj call stays in `complex_call`.
+- Calibrated complex calls and pathway mitotypes (module `SPARKPROT_COMPLEXCALLS`): per-complex standardised mean z, plex / sample adjustment, leave-one-sample-out scaled-t null by member stratum, BH within sample, call at padj < 0.1 and |z| >= 2, single-member flag.
+- Complex scores from MixFit z by default (`--complex_caller`); mitotypes written as their own table.
 - Differential expression, group vs group, with limma as published (module `LIMMA_DE`, optional `--contrasts`; groups and covariates are sample-sheet columns); the matrix step also writes a TSV copy for R steps.
-- MixFit, a second outlier caller without an autoencoder (module `SPARKPROT_MIXFIT`, optional `--mixfit`; port of the cowrd caller with identical z, checked to 0.0 difference): mix effect from the other samples of the mix and the bridge replicates (BLUP), optional cross-fitted PCA, p-values from a Student t fitted to all z; output in the PROTRIDER summary columns. New: without bridges in the cohort the shared mix variance comes from the mix medians (the original needs bridges).
+- MixFit, a second outlier caller without an autoencoder (module `SPARKPROT_MIXFIT`, optional `--mixfit`): mix effect from the other samples of the mix and the bridge replicates (BLUP), optional cross-fitted PCA, p-values from a Student t fitted to all z; output in the PROTRIDER summary columns. New: without bridges in the cohort the shared mix variance comes from the mix medians (the original needs bridges).
 
 ## v0.2.0 - 2026-12-17
 
@@ -41,7 +51,7 @@ Initial release of mityasmirnov/spark, created with the [nf-core](https://nf-co.
 
 - Gene-set enrichment (optional `--gene_sets`): ORA of each sample's outliers against the tested genes (`sparkprot ora`, module `SPARKPROT_ORA`) and preranked GSEA on PROTRIDER z (module `FGSEA_PRERANKED`, fgsea as published).
 
-- Complex scores and mitotyping (`sparkprot complexes`, module `SPARKPROT_COMPLEXES`, optional `--complex_membership` / `--mito_groups` / `--gene_to_pathway`), ported from the cowrd Python port of the published R code.
+- Complex scores and mitotyping (`sparkprot complexes`, module `SPARKPROT_COMPLEXES`, optional `--complex_membership` / `--mito_groups` / `--gene_to_pathway`), a Python port of the published R code.
 - External readers (`sparkprot.io_external`): Spectronaut wide, DIA-NN pg_matrix, MaxQuant LFQ.
 
 - `sparkprot` Python library and CLI (`read`, `matrix`, `detection`, `mnar`, `absq`, `idmap`).

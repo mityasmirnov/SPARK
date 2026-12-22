@@ -8,7 +8,7 @@ include { SPARKPROT_RUNSUMMARY   } from '../../../modules/local/sparkprot/runsum
 
 workflow DOWNSTREAM {
     take:
-    ch_protrider    // [ meta, protrider_summary.csv ]
+    ch_protrider    // [ meta, protrider_calls.csv ]
     ch_mixfit       // [ meta, mixfit_summary.csv ] (empty when MixFit did not run)
     ch_all_calls    // every caller summary
     ch_failed       // [ meta, QC-failed ids ]

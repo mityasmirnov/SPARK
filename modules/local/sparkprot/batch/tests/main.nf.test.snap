@@ -1,7 +1,7 @@
 {
     "synthetic mixes with bridges": {
         "content": [
-            "synth.batch_corrected.parquet",
+            "synth.protrider_input.parquet",
             {
                 "versions_sparkprot": [
                     [
@@ -26,7 +26,7 @@
                         {
                             "id": "synth"
                         },
-                        "synth.batch_corrected.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                        "synth.protrider_input.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
                 "1": [
@@ -41,7 +41,7 @@
                         {
                             "id": "synth"
                         },
-                        "synth.batch_corrected.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
+                        "synth.protrider_input.parquet:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
                 "versions_sparkprot": [

@@ -1,7 +1,7 @@
 """Protein group -> harmonised members and group annotation, for GENCODE-header and UniProt-header searches alike.
 
 Member ids come from the FASTA header in "Protein IDs":
-  GENCODE / Ensembl translation header  ENSP|ENST|ENSG|...      (io_maxquant.parse_members; as the cowrd builder)
+  GENCODE / Ensembl translation header  ENSP|ENST|ENSG|...      (io_maxquant.parse_members)
   UniProt header                       sp|P12345-2|NAME_HUMAN, tr|A0A...|..., or a bare accession(-isoform)
 UniProt members are mapped to Ensembl through the id map (isoform first, then the canonical accession); Ensembl members get their
 UniProt accession(s) from the same map. Contaminant (CON__) and decoy (REV__) tokens are skipped.

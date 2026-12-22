@@ -50,7 +50,7 @@ presence_absence: False
 lambda_presence_absence: 0.5
 
 ## Stat params
-pval_dist: 't' # Distribution choice for P-value computation. Options: gaussian, t
+pval_dist: 'gaussian' # Distribution choice for P-value computation. Options: gaussian, t
 pval_adj: 'by' # Multiple testing correction. Options: by, bh
 pval_sided: 'two-sided'
 common_degrees_freedom: False # whether to use common degrees of freedom; more stable for small datasets

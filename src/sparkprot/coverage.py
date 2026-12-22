@@ -1,12 +1,11 @@
-"""Coverage and missingness per plex (or run block) and the dependence on the number of samples (owner 2026-12-17; definitions of cowrd ClinVal
-CV-19, A-2026-12-17-18, docs/projects/external_proteomics/chinese/code/missingness_anatomy.py).
+"""Coverage and missingness per plex (or run block) and the dependence on the number of samples.
 
 Detection levels: a protein is analysable at d70 / d50 / d30 when it is quantified in at least 70 / 50 / 30 % of the samples
-(PROTRIDER max_allowed_NAs_per_protein 0.3 / 0.5 / 0.7; d70 is the served default).
+(PROTRIDER max_allowed_NAs_per_protein 0.3 / 0.5 / 0.7; d70 is the default).
   levels      per group (each plex, or each mix / run block, and all samples): samples, proteins analysable at each level, missing share among
               the analysable proteins, overall missing share.
   mechanism   TMT (a mix column): every missing cell is 'mix-wide' (no channel of the mix has the protein) or 'channel-specific' (other channels of
-              the mix have it). The CV-19 'protein-inference rule' class needs the one-peptide matrix and is not computed here.
+              the mix have it). Proteins lost to the peptide rule are not told apart here.
   curve       proteins analysable at each level when only N samples are measured: N on a grid up to the group size, `draws` random subsets per N
               (median and 5-95 % range), per group and overall.
 """

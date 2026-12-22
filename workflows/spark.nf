@@ -43,8 +43,8 @@ workflow SPARK {
     DOWNSTREAM(CALLERS.out.protrider, CALLERS.out.mixfit, CALLERS.out.all_calls, QUALITY.out.failed, INGEST.out.matrix_tsv, ch_sheet)
     ch_multiqc_files = ch_multiqc_files.mix(QUALITY.out.mqc, DOWNSTREAM.out.mqc)
     // full and clinical result tables (PROTRIDER calls joined with detection, missing values, units, flags, gene meta and QC)
-    def ch_tables_in = QUALITY.out.table_inputs.join(INGEST.out.units).join(CALLERS.out.protrider).join(CALLERS.out.flagged).join(INGEST.out.genes).join(QUALITY.out.qc)
-        .map { meta, det, mn, ppm, cop, ppmc, copc, scores, flagged, genes, qc -> [ meta, det, mn, scores, flagged, ppm, cop, ppmc, copc, genes, qc ] }
+    def ch_tables_in = QUALITY.out.table_inputs.join(INGEST.out.units).join(CALLERS.out.protrider).join(INGEST.out.genes).join(QUALITY.out.qc)
+        .map { meta, det, mn, ppm, cop, ppmc, copc, scores, genes, qc -> [ meta, det, mn, scores, ppm, cop, ppmc, copc, genes, qc ] }
     SPARKPROT_TABLES(ch_tables_in, ch_sheet, params.detectability ? channel.value(file(params.detectability, checkIfExists: true)) : channel.value([]))
 
     //

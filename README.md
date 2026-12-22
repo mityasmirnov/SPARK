@@ -8,27 +8,29 @@ It is a Nextflow pipeline (nf-core template) with a Python library (`sparkprot`)
 
 _Metro map: available steps in colour, planned modules in grey. The overview schema below shows the full design._
 
-> **Status: in development.** Read, gene matrix, detection, missing values and molar ppm run as Nextflow modules (tested with nf-test). PROTRIDER, QC and the result tables are being added; see [docs/NFCORE_AUDIT.md](docs/NFCORE_AUDIT.md) and [docs/DESIGN.md](docs/DESIGN.md).
+> **Status: in development.** v0.2.0 is the current release; the modules after it are on the `dev` branch. Every module has an nf-test.
 
 ![SPARK overview](docs/figures/spark_overview.png)
 
 ## What it does
 
 Available now (modules with tests):
-- reads MaxQuant `proteinGroups.txt` (TMT reporter intensities, MS1 iBAQ) into one common schema;
+- reads MaxQuant TMT searches (`proteinGroups.txt`: reporter intensities, MS1 iBAQ) and label-free / DIA reports (Spectronaut, DIA-NN, MaxQuant LFQ) into one common schema, and can merge several searches into one cohort;
 - assigns protein groups to genes (lead gene with at least 2 razor + unique peptides);
 - records detection x of n per mix and flags aberrant missing values (MNAR);
 - checks every proteome (fail / warn labels: proteins, mix correlation, missingness, shifts, outlier burden, sex from chrY proteins);
-- computes molar ppm (iBAQ) and copies per cell (histone proteomic ruler);
-- calls protein outliers with [PROTRIDER](https://github.com/mityasmirnov/PROTRIDER) (pinned fork), and optionally with MixFit (mix-aware, no autoencoder) and limma (each sample against the rest, as in our proteomics paper);
+- reports coverage per plex and how many proteins stay analysable with fewer samples;
+- computes molar ppm (iBAQ) and copies per cell (histone proteomic ruler), also on one common scale for all runs (TMT searches);
+- calls protein outliers with [PROTRIDER](https://github.com/mityasmirnov/PROTRIDER) (pinned fork; z centred on the TMT mix before calling), and optionally with MixFit (mix-aware, no autoencoder) and limma (each sample against the rest, as in our proteomics paper);
 - calls peptide-level outliers (optional, with MaxQuant `peptides.txt`: gene-unique peptides, mix-centred, Simes per gene);
 - calls protein complexes on MixFit z with a calibrated cohort null, and scores pathway mitotypes (optional, with your membership tables);
 - runs gene-set enrichment: ORA of each sample's outliers and preranked GSEA with fgsea (optional, with your GMT);
 - runs differential expression between sample groups with limma (optional, with a contrasts sheet);
-- can impute the PROTRIDER input (optional, off by default: no gain in our benchmark);
+- can impute the PROTRIDER input (optional, off by default);
+- writes a full result table (one row per sample and gene, unmeasured cells included) and a short clinical one;
 - writes a [MultiQC](https://multiqc.info) run report with the QC table and software versions.
 
-The modules after v0.2.0 are on the `dev` branch until the next release ([draft notes](docs/release_notes/v0.3.0.md)). Planned (scoped in [docs/DESIGN.md](docs/DESIGN.md)): label-free / DIA input in the pipeline (readers exist in the library), a common normalised scale for copies, clinical and full result tables.
+The modules after v0.2.0 are on the `dev` branch until the next release ([draft notes](docs/release_notes/v0.3.0.md)); [docs/vignette.md](docs/vignette.md) shows how to run them. Still open: call stability needs a PROTRIDER image with z intervals, and default complex and gene-set tables are not shipped (licences).
 
 ## Installation
 
@@ -89,7 +91,7 @@ The same stages are available as CLI subcommands: `sparkprot read | matrix | det
 
 ## Inputs and outputs
 
-- **Input:** a sample sheet with one row per quantified sample (a TMT channel or a label-free run). Columns: `sample_id`, `search_id`, `search` (path to `proteinGroups.txt[.gz]`), `run_label`, `channel`; optional `mix`, `plex`, `batch_run`, `family`, `is_bridge`, `exclude`, `condition`, `sex`, `peptides` (path to the search's `peptides.txt`). Details: [docs/usage.md](docs/usage.md).
+- **Input:** a sample sheet with one row per quantified sample (a TMT channel or a label-free run). Columns: `sample_id`, `search_id`, `search` (path to `proteinGroups.txt[.gz]`, or a Spectronaut / DIA-NN / MaxQuant LFQ report), `run_label`, `channel`; optional `mix`, `plex`, `batch_run`, `family`, `is_bridge`, `exclude`, `is_pool`, `condition`, `sex`, `peptides` (path to the search's `peptides.txt`), `search_format`. Details: [docs/usage.md](docs/usage.md).
 - **Outputs:** one set of files per search under `<outdir>/sparkprot/` and `<outdir>/protrider/`, plus the MultiQC report. Column dictionaries: [docs/output.md](docs/output.md). A walk-through on the public test data: [docs/vignette.md](docs/vignette.md).
 
 ## Data sources
@@ -104,7 +106,7 @@ The same stages are available as CLI subcommands: `sparkprot read | matrix | det
 
 ## Benchmarks
 
-Aggregation level (2026-12-09; 10-plex TMT fibroblast cohort, aggregate results only): keying the matrix by gene, transcript, protein or protein group gives the same detection of causal proteins in solved cases. UniProt keys lose 4 of 60 quantified causal genes. Gene is therefore the default. Figure, setup and numbers: [docs/benchmarks](docs/benchmarks/README.md).
+There is no public benchmark yet. [docs/vignette.md](docs/vignette.md) shows what each step gives on the public test data.
 
 ## Citation
 

@@ -12,8 +12,10 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/peptides_synth/protrider_summary.csv.gz", checkIfExists: true) ]
+                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/peptides_synth/protrider_summary.csv.gz", checkIfExists: true),
+                             file("${projectDir}/tests/data/tables_synth/fit_parameters.csv", checkIfExists: true) ]
                 input[1] = file("${projectDir}/tests/data/peptides_synth/samplesheet.csv", checkIfExists: true)
+                input[2] = "mix"
                 """
             }
         }
@@ -32,8 +34,10 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/peptides_synth/protrider_summary.csv.gz", checkIfExists: true) ]
+                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/peptides_synth/protrider_summary.csv.gz", checkIfExists: true),
+                             file("${projectDir}/tests/data/tables_synth/fit_parameters.csv", checkIfExists: true) ]
                 input[1] = file("${projectDir}/tests/data/peptides_synth/samplesheet.csv", checkIfExists: true)
+                input[2] = "mix"
                 """
             }
         }

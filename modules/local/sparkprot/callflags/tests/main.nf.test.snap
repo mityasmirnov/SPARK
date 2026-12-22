@@ -25,7 +25,7 @@
                         {
                             "id": "synth"
                         },
-                        "synth.protrider.flagged.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                        "synth.protrider_calls.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
                 "1": [
@@ -33,7 +33,7 @@
                         {
                             "id": "synth"
                         },
-                        "synth.protrider.flags_qc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                        "synth.protrider_calls_qc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
                 "2": [
@@ -43,12 +43,12 @@
                         "0.3.0.dev0"
                     ]
                 ],
-                "flagged": [
+                "calls": [
                     [
                         {
                             "id": "synth"
                         },
-                        "synth.protrider.flagged.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                        "synth.protrider_calls.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
                 "qc": [
@@ -56,7 +56,7 @@
                         {
                             "id": "synth"
                         },
-                        "synth.protrider.flags_qc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                        "synth.protrider_calls_qc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
                 "versions_sparkprot": [
@@ -68,7 +68,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-17T19:14:29.831416451",
+        "timestamp": "2026-12-22T11:11:05.263760961",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

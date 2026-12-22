@@ -11,6 +11,7 @@ process SPARKPROT_MERGE {
     path genes   , stageAs: "g/*"
     path ppm     , stageAs: "p/*"
     path copies  , stageAs: "c/*"
+    path peptides, stageAs: "pep/*"      // optional ([]): gene-unique peptide matrices
     path samplesheet
     path common_exclude
 
@@ -22,17 +23,19 @@ process SPARKPROT_MERGE {
     tuple val(meta), path("cohort.copies.parquet")       , emit: copies
     tuple val(meta), path("cohort.ppm_common.parquet")   , emit: ppm_common
     tuple val(meta), path("cohort.copies_common.parquet"), emit: copies_common
+    tuple val(meta), path("cohort.peptides.parquet")     , emit: peptides, optional: true
     tuple val("${task.process}"), val("sparkprot"), eval("sparkprot --version"), topic: versions, emit: versions_sparkprot
 
     script:
     meta = [ id: 'cohort' ]
+    def pep = peptides ? "--peptides ${peptides}" : ''
     """
-    sparkprot merge --matrices ${matrices} --genes ${genes} --ppm ${ppm} --copies ${copies} --common-exclude ${common_exclude} --samplesheet ${samplesheet} --prefix cohort
+    sparkprot merge --matrices ${matrices} --genes ${genes} --ppm ${ppm} --copies ${copies} ${pep} --common-exclude ${common_exclude} --samplesheet ${samplesheet} --prefix cohort
     """
 
     stub:
     meta = [ id: 'cohort' ]
     """
-    touch cohort.matrix.parquet cohort.matrix.tsv.gz cohort.genes.tsv cohort.ppm.parquet cohort.copies.parquet cohort.ppm_common.parquet cohort.copies_common.parquet
+    touch cohort.matrix.parquet cohort.matrix.tsv.gz cohort.genes.tsv cohort.ppm.parquet cohort.copies.parquet cohort.ppm_common.parquet cohort.copies_common.parquet ${peptides ? 'cohort.peptides.parquet' : ''}
     """
 }

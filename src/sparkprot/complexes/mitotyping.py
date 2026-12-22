@@ -297,10 +297,10 @@ def twopass_reference(
     max_trim_frac: float = 0.30,
     min_scale_quantile: float = 0.05,
 ) -> dict[str, Any]:
-    """Two-pass trimmed cohort-internal reference (``mitotyping_cowrd.R``).
+    """Two-pass trimmed cohort-internal reference.
 
-    Returns ``Rref`` plus centre/scale on the log score scale. Used when the
-    cohort has almost no true unaffected controls (CowRD production default).
+    Returns ``Rref`` plus centre/scale on the log score scale. For cohorts
+    without unaffected controls.
     """
     p, s = score.shape
     if s < min_ref:
@@ -396,7 +396,7 @@ def run_mitotyping_layers(
     """Absolute + relative pathway scores with L1/L2 parents (tidy rows).
 
     ``reference_mode``:
-    - ``twopass`` — CowRD production (trimmed cohort-internal ``Rref``; abs/rel Z
+    - ``twopass`` — default (trimmed cohort-internal ``Rref``; abs/rel Z
       still via ``robust_z_vs_controls`` on log2 layers, R parity).
     - ``single`` — ``Rref`` from control_samples only (median ratios).
     """

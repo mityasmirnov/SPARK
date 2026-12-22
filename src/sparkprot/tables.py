@@ -1,15 +1,15 @@
-"""Full and clinical result tables (layer B join; cowrd docs/projects/protrider2/OUTPUT_SPEC.md sections 0-2).
+"""Full and clinical result tables (layer B join).
 
 Full table: one row per (sample, gene) of the matrix, INCLUDING cells without a value (they carry detection and missing-value columns with empty
 statistics). It joins: the caller summary (original PROTRIDER_* columns kept unchanged, plus lower_snake copies), detection x of n, missing-value
 flags, absolute units (ppm, copies; raw and common scale), gene meta, call flags (mix-centred z, mix-mate, stability), sample QC and the sample
-sheet's technical context. Clinical table: the short, exact subset a clinician reads (spec section 0.1), with x-of-n and k-of-n in words.
+sheet's technical context. Clinical table: the short, exact subset a clinician reads, with x-of-n and k-of-n in words.
 
 Definitions:
   fc_pct          fold change as % change: 100 x (2^log2fc - 1) (-60 = 60 % left lost; +50 = 50 % gained)
-  call_level      genome-wide (padj < 0.1 and |z| >= 2; owner rule), nominal (|z| >= 1.96, not genome-wide), none
+  call_level      genome-wide (padj < 0.1 and |z| >= 2), nominal (|z| >= 1.96, not genome-wide), none
   rank_in_sample  rank of the cell's p among the sample's genes (1 = smallest p); rank_in_gene: among the gene's samples
-  abundance_class molar ppm < 1 / 1-10 / 10-100 / >= 100 (outlier sensitivity by class in our cohort: 0.48 / 0.82 / 0.97 / 0.99)
+  abundance_class molar ppm < 1 / 1-10 / 10-100 / >= 100 (losses of low-abundance proteins are harder to detect)
   protein_qc_low  the gene's value comes from an isoform-ambiguous group (TMT gene meta) or from several groups
 """
 from __future__ import annotations
@@ -26,13 +26,13 @@ def _long(W: pd.DataFrame | None, name: str) -> pd.DataFrame | None:
     return W.rename_axis(index="gene", columns="sample_id").stack(future_stack=True).rename(name).reset_index()
 
 
-def full_table(detection: pd.DataFrame, mnar: pd.DataFrame, summary: pd.DataFrame, sheet: pd.DataFrame, *, flagged: pd.DataFrame | None = None,
+def full_table(detection: pd.DataFrame, mnar: pd.DataFrame, summary: pd.DataFrame, sheet: pd.DataFrame, *,
                ppm: pd.DataFrame | None = None, copies: pd.DataFrame | None = None, ppm_common: pd.DataFrame | None = None,
                copies_common: pd.DataFrame | None = None, gene_meta: pd.DataFrame | None = None, qc: pd.DataFrame | None = None,
                detect: pd.DataFrame | None = None, caller: str = "PROTRIDER") -> pd.DataFrame:
     key = ["gene", "sample_id"]
     t = detection.merge(mnar, on=key, how="left")
-    s = (flagged if flagged is not None else summary).rename(columns={"sampleID": "sample_id", "proteinID": "gene"})
+    s = summary.rename(columns={"sampleID": "sample_id", "proteinID": "gene"})
     s["sample_id"], s["gene"] = s.sample_id.astype(str), s.gene.astype(str)
     t["sample_id"], t["gene"] = t.sample_id.astype(str), t.gene.astype(str)
     t = t.merge(s, on=key, how="left")

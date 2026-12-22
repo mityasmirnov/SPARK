@@ -1,7 +1,7 @@
 """Detection counts: is a protein detected in a sample, and in x of n samples of its TMT mix, its plex and the cohort; detection tiers.
 
-Contract from cowrd docs/projects/protrider2/OUTPUT_SPEC.md section 2.6 (owner: the tiers a protein passes, not one flag; x of n overall and per plex).
-Tier = detected share over the fit's samples, as PROTRIDER's max_allowed_NAs_per_protein = 1 - share (cowrd Scripts/proteomics/clin_prot_rule_fit.py).
+A protein lists every tier it passes, not one flag; x of n is given overall and per plex.
+Tier = detected share over the fit's samples, as PROTRIDER's max_allowed_NAs_per_protein = 1 - share.
 """
 from __future__ import annotations
 

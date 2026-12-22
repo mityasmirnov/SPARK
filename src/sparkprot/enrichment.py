@@ -1,7 +1,7 @@
 """Over-representation analysis (ORA) of gene sets, per sample or for any gene list.
 
 ORA: hypergeometric test of the overlap between selected genes and each gene set, against a universe of genes that were TESTED (quantified),
-never the genome (DESIGN §3.4). Benjamini-Hochberg over the sets tested for one selection.
+never the genome. Benjamini-Hochberg over the sets tested for one selection.
 GSEA (preranked) runs through fgsea in R as published (modules/local/fgsea); `ranks_per_sample` writes its input from PROTRIDER results.
 
   read_gmt(path)                          gene sets {name: set(genes)} from a GMT file (name, description, genes...)
@@ -15,6 +15,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import hypergeom
 
+from .fdr import adjust
+
 
 def read_gmt(path) -> dict[str, set[str]]:
     sets = {}
@@ -24,16 +26,6 @@ def read_gmt(path) -> dict[str, set[str]]:
             if len(p) >= 3 and p[0]:
                 sets[p[0]] = {g for g in p[2:] if g}
     return sets
-
-
-def _bh(p: np.ndarray) -> np.ndarray:
-    p = np.asarray(p, float); n = len(p)
-    if n == 0:
-        return p
-    o = np.argsort(p); q = p[o] * n / np.arange(1, n + 1)
-    q = np.minimum.accumulate(q[::-1])[::-1]
-    out = np.empty(n); out[o] = np.minimum(q, 1.0)
-    return out
 
 
 def ora(selected, universe, sets: dict[str, set[str]], min_size: int = 5, max_size: int = 500) -> pd.DataFrame:
@@ -49,7 +41,7 @@ def ora(selected, universe, sets: dict[str, set[str]], min_size: int = 5, max_si
                      ";".join(sorted(g & S))))
     t = pd.DataFrame(rows, columns=["gene_set", "set_size", "n_selected", "overlap", "expected", "p_value", "overlap_genes"])
     t["fold_enrichment"] = np.where(t.expected > 0, t.overlap / t.expected, np.nan)
-    t["p_adjust"] = _bh(t.p_value.to_numpy())
+    t["p_adjust"] = adjust(t.p_value.to_numpy())
     t.insert(len(t.columns) - 1, "universe_size", len(U))
     return t.sort_values(["p_value", "gene_set"]).reset_index(drop=True)
 

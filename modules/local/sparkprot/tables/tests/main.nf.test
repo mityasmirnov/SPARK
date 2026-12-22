@@ -14,7 +14,7 @@ nextflow_process {
             process {
                 """
                 def d = "${projectDir}/tests/data/tables_synth"
-                input[0] = [ [ id:"synth" ], file("\$d/detection.parquet"), file("\$d/mnar.parquet"), file("\$d/protrider_summary.csv"), file("\$d/flagged.csv"),
+                input[0] = [ [ id:"synth" ], file("\$d/detection.parquet"), file("\$d/mnar.parquet"), file("\$d/protrider_calls.csv"),
                              file("\$d/ppm.parquet"), file("\$d/copies.parquet"), file("\$d/ppm_common.parquet"), file("\$d/copies_common.parquet"),
                              file("\$d/genes.tsv"), file("\$d/qc.tsv") ]
                 input[1] = file("\$d/samplesheet.csv")

@@ -1,4 +1,4 @@
-"""Id-type detection and cross-matching of any protein / gene id to the id map (owner 2026-12-09: most MS labs use UniProt ids;
+"""Id-type detection and cross-matching of any protein / gene id to the id map (most MS labs use UniProt ids;
 SPARK must cross-match UniProt, Ensembl gene / transcript / protein with or without version, HGNC id and symbol, ideally detecting the type).
 
   detect(values) -> the id type of a column (majority vote over the non-empty values) and the share that matched it

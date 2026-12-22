@@ -7,7 +7,7 @@ process SPARKPROT_TABLES {
     container "ghcr.io/mityasmirnov/sparkprot:0.3.0dev"
 
     input:
-    tuple val(meta), path(detection), path(mnar), path(scores), path(flagged), path(ppm), path(copies), path(ppm_common), path(copies_common), path(genes), path(qc)
+    tuple val(meta), path(detection), path(mnar), path(scores), path(ppm), path(copies), path(ppm_common), path(copies_common), path(genes), path(qc)
     path samplesheet
     path detectability                   // optional ([]): cohort-calibrated detectability coefficients (directory)
 
@@ -21,7 +21,7 @@ process SPARKPROT_TABLES {
     prefix = task.ext.prefix ?: "${meta.id}"
     def dt = detectability ? "--detectability ${detectability}" : ''
     """
-    sparkprot tables --detection ${detection} --mnar ${mnar} --scores ${scores} --flagged ${flagged} --ppm ${ppm} --copies ${copies} \\
+    sparkprot tables --detection ${detection} --mnar ${mnar} --scores ${scores} --ppm ${ppm} --copies ${copies} \\
         --ppm-common ${ppm_common} --copies-common ${copies_common} --genes ${genes} --qc ${qc} --samplesheet ${samplesheet} ${dt} \\
         --full ${prefix}.full_table.parquet --clinical ${prefix}.clinical_table.tsv ${args}
     """

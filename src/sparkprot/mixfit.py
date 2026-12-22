@@ -1,4 +1,4 @@
-"""MixFit: a mix-aware outlier caller without an autoencoder (port of cowrd pipelines/outliers/mixfit.py; same model, same defaults).
+"""MixFit: a mix-aware outlier caller without an autoencoder.
 
 Per gene g, log2 intensity (sample-median centred) of sample i in TMT mix m:  L = mu_g + u_gm + e_gi.
 Estimating the mix effect u from the mix's own samples makes their residuals sum to ~0 (pairwise z correlation -1/(n-1)).
@@ -18,14 +18,17 @@ import numpy as np
 import pandas as pd
 from scipy.stats import t as student_t
 
+from .fdr import adjust
+
 MED_VAR = 1.57  # variance of a median of normal values relative to the mean's
 MAD_CLIP = 4.0
 MIN_SAMPLES = 3
 MODES = ("none", "members", "members_loo", "bridge", "blup", "blup_loo")
 
 
-def prepare(M: pd.DataFrame, sheet: pd.DataFrame):
-    """M: genes x samples, linear intensity (NaN / <= 0 = missing). Returns log2 matrix (scored samples, then bridges), mix labels, bridge flags, column ids."""
+def prepare(M: pd.DataFrame, sheet: pd.DataFrame, min_detected: float = 0.7):
+    """M: genes x samples, linear intensity (NaN / <= 0 = missing). Genes detected in fewer than min_detected of the scored samples are dropped first, so they
+    touch neither the sample median nor the components. Returns log2 matrix (scored samples, then bridges), mix labels, bridge flags, column ids, genes."""
     s = sheet.set_index("sample_id")
     if "exclude" in s:
         s = s[~s.exclude.astype(bool)]
@@ -35,9 +38,11 @@ def prepare(M: pd.DataFrame, sheet: pd.DataFrame):
     br = s.get("is_bridge", pd.Series(False, index=s.index)).astype(bool)
     cols = list(s.index[~br]) + list(s.index[br])
     X = M[cols].astype(float)
-    L = np.log2(X.where(X > 0)).to_numpy()
+    X = X.where(X > 0)
+    X = X[X.iloc[:, : int((~br).sum())].notna().mean(axis=1) >= min_detected]
+    L = np.log2(X).to_numpy()
     L = L - np.nanmedian(L, axis=0, keepdims=True)
-    return L, s.loc[cols, "mix"].astype(str).to_numpy(), br.loc[cols].to_numpy(), cols
+    return L, s.loc[cols, "mix"].astype(str).to_numpy(), br.loc[cols].to_numpy(), cols, X.index
 
 
 def _clip_mad(x, k=MAD_CLIP):
@@ -155,20 +160,10 @@ def within_mix_correlation(Z, mix):
     return (float(np.mean(rs)), float(np.mean(ex))) if rs else (float("nan"), float("nan"))
 
 
-def _bh(p):
-    out = np.full_like(p, np.nan); ok = ~np.isnan(p); q = p[ok]; n = len(q)
-    if n:
-        o = np.argsort(q); r = q[o] * n / np.arange(1, n + 1)
-        r = np.minimum.accumulate(r[::-1])[::-1]; tmp = np.empty(n); tmp[o] = np.minimum(r, 1); out[ok] = tmp
-    return out
-
-
-def call(M: pd.DataFrame, sheet: pd.DataFrame, mode="blup_loo", k=100, padj_cutoff=0.1, min_detected=0.3):
+def call(M: pd.DataFrame, sheet: pd.DataFrame, mode="blup_loo", k=100, padj_cutoff=0.1, min_detected=0.7):
     """Long table in PROTRIDER summary columns (sampleID, proteinID, PROTEIN_LOG2FC, PROTEIN_ZSCORE, PROTEIN_PVALUE, PROTEIN_PADJ, PROTEIN_outlier) plus a QC dict.
     Genes detected in fewer than min_detected of the scored samples are skipped; BH within each sample; two-sided p from a Student t fitted to all z."""
-    L, mix, bridge, cols = prepare(M, sheet)
-    keep = np.mean(~np.isnan(L[:, ~bridge]), axis=1) >= min_detected
-    L = L[keep]; genes = M.index[keep]
+    L, mix, bridge, cols, genes = prepare(M, sheet, min_detected)
     Z, E = fit(L, mix, bridge, mode)
     pm = mix[~bridge]
     Zf = crossfit_pca(Z, pm, k) if k else Z
@@ -178,7 +173,7 @@ def call(M: pd.DataFrame, sheet: pd.DataFrame, mode="blup_loo", k=100, padj_cuto
     zz = np.random.default_rng(0).choice(zz, min(len(zz), 200_000), replace=False)
     df, _, scale = student_t.fit(zz, floc=0)
     P = 2 * student_t.sf(np.abs(Zf) / scale, df)
-    Q = np.column_stack([_bh(P[:, j]) for j in range(P.shape[1])]) if P.size else P
+    Q = np.column_stack([adjust(P[:, j]) for j in range(P.shape[1])]) if P.size else P
     t = pd.DataFrame({"sampleID": np.repeat(samples, len(genes)), "proteinID": np.tile(genes, len(samples)),
                       "PROTEIN_LOG2FC": E.T.ravel(), "PROTEIN_ZSCORE": Zf.T.ravel(), "PROTEIN_PVALUE": P.T.ravel(), "PROTEIN_PADJ": Q.T.ravel()})
     t = t[t.PROTEIN_ZSCORE.notna()].reset_index(drop=True)

@@ -1,4 +1,4 @@
-"""Small helpers for sparkprot.complexes (replace cowrd's pipelines.common provenance helper)."""
+"""Small helpers for sparkprot.complexes."""
 from __future__ import annotations
 
 import datetime as _dt
@@ -19,7 +19,7 @@ def stamp_output(path, **fields) -> Path:
     return side
 
 
-# delimited-table reader (from cowrd pipelines/common/tsv.py)
+# delimited-table reader
 def open_text(path: Path | str) -> TextIO:
     """Open a text table; ``.gz`` is decompressed on the fly."""
     p = Path(path)

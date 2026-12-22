@@ -1,7 +1,7 @@
-"""Absolute quantification beside intensity (cowrd docs/projects/protrider2/OUTPUT_SPEC.md section 3.3, approved 2026-12-09; the main unit stays intensity).
+"""Absolute quantification beside intensity; the main unit stays intensity.
 
   molar_ppm(search, rule)      molar share per sample: ppm_ij = 1e6 (R_ij / P_i) / sum_k (R_kj / P_k), R = reporter intensity, P = iBAQ peptides
-                               (Schwanhaeusser 2011; ported from cowrd Scripts/proteomics/protein_ibaq_ppm.py and the builder's "__absolute"; the old "ng" label was wrong)
+                               (Schwanhaeusser 2011; a share, not a mass)
   histone_signal(search, sym)  H_j = summed reporter intensity of the protein groups whose lead gene is a core histone (H2A / H2B / H3 / H4 families),
                                at protein-group level because histone peptides are shared across paralogs
   copies_per_cell(...)         proteomic ruler (Wisniewski et al. 2014, MCP): copies_ij = (S_ij / H_j) * m_DNA * N_A / MW_i,
@@ -106,7 +106,7 @@ if __name__ == "__main__":
 
 
 def common_scale(W: pd.DataFrame, exclude: set | None = None, mask: pd.DataFrame | None = None, min_detected: float = 0.9) -> tuple[pd.DataFrame, pd.Series]:
-    """One common scale for all runs (port of the cowrd IMDhub v2.3b step, owner 2026-12-14): divide each run by 2^(median log2 ratio to the
+    """One common scale for all runs: divide each run by 2^(median log2 ratio to the
     protein's cohort median) over a fixed reference set: proteins detected in >= min_detected of the runs, minus `exclude` (OXPHOS / ribosome),
     with `mask` cells (e.g. mix-mate flags) left out. Removes per-run denominators (histone sum, iBAQ total); the cohort level is kept.
     W: genes x runs, linear (ppm or copies). Returns (rescaled W, per-run log2 offset)."""

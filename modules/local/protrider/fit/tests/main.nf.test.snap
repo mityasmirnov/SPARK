@@ -8,6 +8,7 @@
                             "id": "paper"
                         },
                         [
+                            "fit_parameters.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
                             "protrider_summary.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
                         ]
                     ]
@@ -22,9 +23,25 @@
                 ],
                 "2": [
                     [
+                        {
+                            "id": "paper"
+                        },
+                        "fit_parameters.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "3": [
+                    [
                         "PROTRIDER_FIT",
                         "protrider",
                         "0.1.dev224+g1f5ded2f9"
+                    ]
+                ],
+                "fit_parameters": [
+                    [
+                        {
+                            "id": "paper"
+                        },
+                        "fit_parameters.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
                 "results": [
@@ -33,6 +50,7 @@
                             "id": "paper"
                         },
                         [
+                            "fit_parameters.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
                             "protrider_summary.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
                         ]
                     ]
@@ -54,7 +72,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-13T15:32:04.397713946",
+        "timestamp": "2026-12-22T11:10:13.301848545",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

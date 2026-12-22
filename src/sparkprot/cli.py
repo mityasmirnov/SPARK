@@ -82,8 +82,13 @@ def _format_of(sheet: pd.DataFrame, search_id: str | None) -> str:
     return f.iloc[0] if len(f) and f.iloc[0] else "maxquant_tmt"
 
 
+def _included(sheet):
+    """Samples marked `exclude` are never read, so no later step sees them."""
+    return sheet[~sheet.exclude] if "exclude" in sheet else sheet
+
+
 def cmd_read(a):
-    sheet = read_sheet(a.samplesheet)
+    sheet = _included(read_sheet(a.samplesheet))
     fmt = _format_of(sheet, a.search_id)
     if fmt in EXTERNAL_FORMATS:
         s = read_external(a.protein_groups, sheet, a.search_id or str(a.protein_groups), fmt)
@@ -240,7 +245,7 @@ def cmd_limma_outlier(a):
 
 def cmd_peptides(a):
     from .peptides import read_peptides
-    sheet = read_sheet(a.samplesheet)
+    sheet = _included(read_sheet(a.samplesheet))
     if a.search_id and "search_id" in sheet:
         sheet = sheet[sheet.search_id.astype(str) == a.search_id]
     X = read_peptides(a.peptides, sheet)
@@ -250,7 +255,7 @@ def cmd_peptides(a):
 
 def cmd_peptide_calls(a):
     from .peptides import peptide_calls
-    g, d, qc = peptide_calls(_summary(a.scores), read_sheet(a.samplesheet), a.padj)
+    g, d, qc = peptide_calls(_summary(a.scores), read_sheet(a.samplesheet), a.padj, a.batch_column, _dof(a.fit_parameters))
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     g.to_csv(a.out, index=False); write_table(d, a.detail)
     if a.qc:
@@ -265,9 +270,14 @@ def cmd_impute(a):
     print(json.dumps({"method": a.method, "genes": int(X.shape[0]), "samples": int(X.shape[1]), "imputed_share": round(float(mask.to_numpy().mean()), 4)}))
 
 
+def _dof(path):
+    """Degrees of freedom per gene of a Student-t PROTRIDER fit (fit_parameters.csv); None for a Gaussian fit."""
+    return pd.read_csv(path).set_index("gene").get("degrees_freedom") if path else None
+
+
 def cmd_call_flags(a):
     from .call_flags import flag
-    t, qc = flag(_summary(a.scores), read_sheet(a.samplesheet))
+    t, qc = flag(_summary(a.scores), read_sheet(a.samplesheet), centre=not a.no_centring, batch_column=a.batch_column, padj_cutoff=a.padj, dof=_dof(a.fit_parameters))
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     t.to_csv(a.out, index=False)
     if a.qc:
@@ -290,27 +300,21 @@ def cmd_qc_external(a):
     print(json.dumps({k: v for k, v in res.items() if k != "identity"}, default=str))
 
 
-CALLER_FILES = (("protrider_summary.csv", "PROTRIDER"), (".mixfit_summary.csv", "MixFit"), (".limma_outlier_summary.csv", "limma one vs rest"),
+CALLER_FILES = ((".protrider_calls.csv", "PROTRIDER"), (".mixfit_summary.csv", "MixFit"), (".limma_outlier_summary.csv", "limma one vs rest"),
                 (".peptide_gene_summary.csv", "peptide outliers"))
 
 
 def cmd_run_summary(a):
     from .run_summary import calls_table, write_mqc
-    named, flagged = {}, None
-    for f in a.files:
-        if f.endswith(".flagged.csv"):
-            flagged = f; continue
-        for suffix, name in CALLER_FILES:
-            if f.endswith(suffix):
-                named[name] = f
-    T = calls_table(named, flagged)
+    named = {name: f for suffix, name in CALLER_FILES for f in a.files if f.endswith(suffix)}
+    T = calls_table(named)
     write_mqc(T, a.out)
     print(json.dumps({"samples": int(len(T)), "callers": list(named), "median_calls": {c: float(T[c].median()) for c in T.columns}}))
 
 
 def cmd_batch(a):
-    from .batch import correct
-    out, qc = correct(pd.read_parquet(a.matrix), read_sheet(a.samplesheet), a.mode, a.batch_column)
+    from .batch import fit_input
+    out, qc = fit_input(pd.read_parquet(a.matrix), read_sheet(a.samplesheet), a.mode, a.batch_column, a.references_per_fit)
     _matrix_out(out, a.out)
     print(json.dumps(qc))
 
@@ -328,7 +332,7 @@ def cmd_tables(a):
         genes = det.gene.unique()
         d50, d75 = (detectability.detect(genes, a.fit_id, coef, lf)["p"].to_numpy() for lf in (-1.0, -2.0))
         D = pd.DataFrame({"ensembl_gene_id": genes, "detect_p50": d50, "detect_p75": d75})
-    t = full_table(det, pd.read_parquet(a.mnar), _summary(a.scores), sheet, flagged=opt(a.flagged, _summary),
+    t = full_table(det, pd.read_parquet(a.mnar), _summary(a.scores), sheet,
                    ppm=pq_(a.ppm), copies=pq_(a.copies), ppm_common=pq_(a.ppm_common), copies_common=pq_(a.copies_common),
                    gene_meta=opt(a.genes, lambda f: pd.read_csv(f, sep="\t")), qc=opt(a.qc, lambda f: pd.read_csv(f, sep="\t", dtype={"sample_id": str})),
                    detect=D, caller=a.caller)
@@ -337,7 +341,7 @@ def cmd_tables(a):
 
 
 def cmd_merge(a):
-    """Per-search outputs -> one cohort: a sample takes its values from the first search (sheet order) that carries it (served builder rule)."""
+    """Per-search outputs -> one cohort: a sample takes its values from the first search (sheet order) that carries it."""
     order = list(dict.fromkeys(read_sheet(a.samplesheet).get("search_id", pd.Series(dtype=str)).astype(str)))
     by = lambda files, suffix: {Path(f).name[: -len(suffix)]: f for f in files}  # noqa: E731
     ordered = lambda d: [d[k] for k in order if k in d] + [d[k] for k in d if k not in order]  # noqa: E731
@@ -353,6 +357,8 @@ def cmd_merge(a):
         W = rules.merge_first_wins(parts)[0] if parts else pd.DataFrame()
         _matrix_out(W, f"{a.prefix}.{name}.parquet")
         _matrix_out(absq.common_scale(W, ex)[0] if not W.empty else W, f"{a.prefix}.{name}_common.parquet")
+    if a.peptides:
+        _matrix_out(rules.merge_first_wins([pd.read_parquet(f) for f in ordered(by(a.peptides, ".peptides.parquet"))])[0], f"{a.prefix}.peptides.parquet")
     print(json.dumps({"searches": len(mats), "samples": int(M.shape[1]), "genes": int(M.shape[0])}))
 
 
@@ -473,6 +479,7 @@ def main(argv=None):
 
     pc = sub.add_parser("peptide-calls", help="PROTRIDER on peptides -> mix-centred peptide z, Simes per gene (PROTRIDER summary columns)")
     pc.add_argument("--scores", required=True, help="protrider_summary.csv of the peptide fit"); pc.add_argument("--samplesheet", required=True)
+    pc.add_argument("--batch-column", default="mix"); pc.add_argument("--fit-parameters", help="fit_parameters.csv of the peptide fit; needed for a Student-t fit")
     pc.add_argument("--padj", type=float, default=0.1); pc.add_argument("--out", required=True); pc.add_argument("--detail", required=True); pc.add_argument("--qc")
     pc.set_defaults(f=cmd_peptide_calls)
 
@@ -481,8 +488,11 @@ def main(argv=None):
     im.add_argument("--floor", type=float, default=0.3, help="minimum detected share of a gene"); im.add_argument("--threads", type=int, default=4)
     im.add_argument("--out", required=True); im.set_defaults(f=cmd_impute)
 
-    cf = sub.add_parser("call-flags", help="caller summary -> + mix-median-centred z, mix-mate flags (n_mixmates_also_outlier, mixmate_shared)")
+    cf = sub.add_parser("call-flags", help="PROTRIDER summary -> batch-centred z, p, padj and calls, with mix-mate and stability flags")
     cf.add_argument("--scores", required=True); cf.add_argument("--samplesheet", required=True)
+    cf.add_argument("--no-centring", action="store_true", help="keep the z of the fit (default: centre on the batch median, recompute p, padj, calls)")
+    cf.add_argument("--batch-column", default="mix"); cf.add_argument("--padj", type=float, default=0.1)
+    cf.add_argument("--fit-parameters", help="PROTRIDER fit_parameters.csv; needed to centre a Student-t fit")
     cf.add_argument("--out", required=True); cf.add_argument("--qc"); cf.set_defaults(f=cmd_call_flags)
 
     xq = sub.add_parser("qc-external", help="QC of an external label-free / DIA report (one report = one batch): summary, replicate matching, per-run table")
@@ -492,25 +502,25 @@ def main(argv=None):
     xq.set_defaults(f=cmd_qc_external)
 
     rs = sub.add_parser("run-summary", help="caller summaries of one search -> MultiQC tables of calls per sample and caller")
-    rs.add_argument("--files", nargs="+", required=True, help="protrider_summary.csv, *.mixfit_summary.csv, *.limma_outlier_summary.csv, *.peptide_gene_summary.csv, *.flagged.csv")
+    rs.add_argument("--files", nargs="+", required=True, help="*.protrider_calls.csv, *.mixfit_summary.csv, *.limma_outlier_summary.csv, *.peptide_gene_summary.csv")
     rs.add_argument("--out", required=True, help="<name>_mqc.tsv"); rs.set_defaults(f=cmd_run_summary)
 
-    bc = sub.add_parser("batch", help="input batch correction before PROTRIDER: bridge_rowshift, pooled_reference (mix_median_z / none: unchanged)")
+    bc = sub.add_parser("batch", help="the PROTRIDER input: optional batch correction (bridge_rowshift, pooled_reference), then one reference channel per fit")
     bc.add_argument("--matrix", required=True); bc.add_argument("--samplesheet", required=True)
-    bc.add_argument("--mode", required=True); bc.add_argument("--batch-column", default="mix"); bc.add_argument("--out", required=True)
+    bc.add_argument("--mode", required=True); bc.add_argument("--batch-column", default="mix"); bc.add_argument("--references-per-fit", type=int, default=1); bc.add_argument("--out", required=True)
     bc.set_defaults(f=cmd_batch)
 
     tb = sub.add_parser("tables", help="full and clinical result tables: one row per (sample, gene), unmeasured cells included")
     for o in ("--detection", "--mnar", "--scores", "--samplesheet", "--full", "--clinical"):
         tb.add_argument(o, required=True)
-    for o in ("--flagged", "--ppm", "--copies", "--ppm-common", "--copies-common", "--genes", "--qc", "--detectability"):
+    for o in ("--ppm", "--copies", "--ppm-common", "--copies-common", "--genes", "--qc", "--detectability"):
         tb.add_argument(o)
     tb.add_argument("--fit-id", default="default", help="fit id in the detectability coefficients"); tb.add_argument("--caller", default="PROTRIDER")
     tb.set_defaults(f=cmd_tables)
 
     mg = sub.add_parser("merge", help="per-search matrices, gene meta, ppm, copies -> one cohort (first search in sheet order wins per sample)")
     mg.add_argument("--matrices", nargs="+", required=True); mg.add_argument("--genes", nargs="+", required=True)
-    mg.add_argument("--ppm", nargs="*"); mg.add_argument("--copies", nargs="*"); mg.add_argument("--common-exclude")
+    mg.add_argument("--ppm", nargs="*"); mg.add_argument("--copies", nargs="*"); mg.add_argument("--peptides", nargs="*"); mg.add_argument("--common-exclude")
     mg.add_argument("--samplesheet", required=True); mg.add_argument("--prefix", required=True); mg.set_defaults(f=cmd_merge)
 
     cv = sub.add_parser("coverage", help="coverage per plex / run block (d70 / d50 / d30), missing-value mechanism, proteins analysable versus N")
@@ -523,7 +533,7 @@ def main(argv=None):
     x.add_argument("--mode", default="blup_loo", help="mix-effect estimate: blup_loo (default), blup, members_loo, members, bridge, none")
     x.add_argument("--pca-k", type=int, default=100, help="cross-fitted PCA components removed (0 = off)")
     x.add_argument("--padj", type=float, default=0.1, help="outlier cutoff on BH-adjusted p within each sample")
-    x.add_argument("--min-detected", type=float, default=0.3, help="minimum detected share of the scored samples per gene")
+    x.add_argument("--min-detected", type=float, default=0.7, help="minimum detected share of the scored samples per gene")
     x.add_argument("--out", required=True); x.add_argument("--qc"); x.set_defaults(f=cmd_mixfit)
 
     a = p.parse_args(argv)

@@ -1,4 +1,4 @@
-"""QC of external (label-free / DIA) protein reports (port of cowrd Scripts/proteomics/external_qc.py and external_identity.py; same metrics).
+"""QC of external (label-free / DIA) protein reports.
 
 One report = one batch; reports and tissues are never combined.
   summary   runs, samples, protein groups, groups detected per run (median), groups detected in all runs, missing share, imputed export

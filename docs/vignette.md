@@ -17,8 +17,14 @@ The test sheet is [tests/data/paper_tmt10/samplesheet_pipeline.csv](../tests/dat
 
 ## 2. Run
 
+The modules after v0.2.0 are on `dev`, and their container is not published yet. Clone the branch and build it once:
+
 ```bash
-nextflow run mityasmirnov/SPARK -r dev -profile docker \
+git clone -b dev https://github.com/mityasmirnov/SPARK && cd SPARK
+docker build -f docker/Dockerfile -t ghcr.io/mityasmirnov/sparkprot:0.3.0dev .
+docker build -f docker/protrider.Dockerfile -t ghcr.io/mityasmirnov/protrider:1f5ded2 docker
+
+nextflow run . -profile docker \
     --input tests/data/paper_tmt10/samplesheet_pipeline.csv \
     --mixfit --limma_outliers \
     --outdir results
@@ -32,7 +38,7 @@ Optional steps run only when their input is given:
 - `--gene_sets`: ORA and GSEA;
 - `--contrasts`: limma group comparisons;
 - `--impute`: imputation of the PROTRIDER input;
-- `--batch_correction`: input batch correction.
+- `--batch_correction`: another batch correction than the default centring.
 
 ## 3. Read the outputs
 
@@ -56,15 +62,15 @@ Optional steps run only when their input is given:
 |---|---|---|---|
 | PROTRIDER (default settings) | *added after the full-settings run* | | the reference caller |
 | limma, each sample against the rest (`--limma_outliers`) | 7,097 | 16.9 | the method of our proteomics paper, TMT mix as covariate |
-| MixFit (`--mixfit`) | 8,317 | 32.4 | mix-aware, no autoencoder. Without bridge channels it can only use the other samples of the mix: z of two samples of one mix correlate at -0.10 (full zero-sum: -0.18) |
+| MixFit (`--mixfit`) | 7,097 | 30.3 | mix-aware, no autoencoder. Without bridge channels it can only use the other samples of the mix: z of two samples of one mix correlate at -0.10 (full zero-sum: -0.18) |
 
 The MultiQC report shows calls per sample for each caller (section "Outlier calls per sample").
 
-**Call flags** (`paper.protrider.flagged.csv`):
+**PROTRIDER calls** (`paper.protrider_calls.csv`):
 
-- `PROTEIN_ZSCORE_MIXCENTRED`: z centred on the protein's median in the mix;
-- `mixmate_shared`: at least 2 other samples of the same mix are also outliers in that gene and direction. Such calls are flagged, not removed; often they are technical;
-- `call_stable`: whether the call survives the uncertainty of its z. It needs a PROTRIDER fit with confidence intervals.
+- z is centred on the gene's median in the mix, and p, adjusted p and the calls are recomputed from it. The values of the fit stay in `*_UNCENTRED` columns. Three mixes of the test data have fewer than 5 samples; they are not centred.
+- `mixmate_shared`: at least 2 other samples of the same mix are also outliers in that gene and direction. Such calls are flagged, not removed; often they are technical.
+- `call_stable` appears once the PROTRIDER fit has z intervals.
 
 ## 4. Complexes and mitotypes
 

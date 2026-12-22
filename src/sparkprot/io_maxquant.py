@@ -1,7 +1,6 @@
 """MaxQuant reader: proteinGroups.txt -> the SPARK schema (schema.Search).
 
-Ported from cowrd Scripts/proteomics/build_protein_matrices.py (2026-10-20; parse_tokens and the contaminant / reverse / reporter handling of build_one)
-and Scripts/proteomics/maxquant_qc.py (column names). Channel -> sample through the sample sheet:
+Channel -> sample through the sample sheet:
 MaxQuant column "Reporter intensity corrected <channel> <run_label>" (or "... <channel>" when the search has one unnamed experiment).
 Member proteins are parsed from GENCODE-style FASTA headers (ENSP|ENST|ENSG|...); UniProt FASTAs go through ids.py.
 """
@@ -14,7 +13,7 @@ import pandas as pd
 
 from .schema import Search
 
-# ENSP|ENST|ENSG(|PAR_Y) from a GENCODE translation header; version suffixes dropped (as the cowrd builder)
+# ENSP|ENST|ENSG(|PAR_Y) from a GENCODE translation header; version suffixes dropped
 RX = re.compile(r"(ENSP\d+)(?:\.\d+)?\|(ENST\d+)(?:\.\d+)?(?:_\d+)?\|(ENSG\d+)(?:\.\d+)?(?:_(?:\d+|PAR_Y))?\|")
 PARY = re.compile(r"ENSG\d+\.\d+_PAR_Y")
 

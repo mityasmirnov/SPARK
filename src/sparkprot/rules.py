@@ -1,8 +1,6 @@
 """Gene-assignment rules: protein groups -> gene-level matrix (the PROTRIDER input), and the merge of several searches.
 
-Ported from cowrd Scripts/proteomics/build_protein_matrices.py (`build_one`, 2026-10-20); same rules, same names, same arithmetic.
-Default = lead_gene_min2_peptides: it beat the legacy all-genes rule under all nine outlier callers tested
-(cowrd docs/pipelines/protein/PROTEOMICS_CALLER_ROBUSTNESS_2026-10-21.md; median causal rank 35 vs 63 under PROTRIDER).
+Default = lead_gene_min2_peptides.
 
   legacy_all_genes          every gene named in "Protein IDs" gets the full group intensity
   majority_ids              genes named in "Majority protein IDs", full intensity each
@@ -104,7 +102,7 @@ def merge_first_wins(mats: list[pd.DataFrame]) -> tuple[pd.DataFrame, pd.Series]
     return out, pd.Series(src, name="search_index")
 
 
-# --- aggregation levels (cowrd register A-2026-12-09-27: which level detects causal genes best is benchmarked, not assumed) ---
+# --- aggregation levels ---
 LEVELS = ["gene", "gene_versioned", "transcript", "protein", "uniprot", "protein_group"]
 _RXV = __import__("re").compile(r"(ENSP\d+(?:\.\d+)?)\|(ENST\d+(?:\.\d+)?)(?:_\d+)?\|(ENSG\d+(?:\.\d+)?)(?:_(?:\d+|PAR_Y))?\|")
 

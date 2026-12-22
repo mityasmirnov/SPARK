@@ -1,8 +1,7 @@
-"""Optional imputation of the protein matrix before PROTRIDER (port of cowrd Scripts/proteomics/impute_protein_fill.py; same methods, seeds, settings).
+"""Optional imputation of the protein matrix before PROTRIDER.
 
-OFF by default. In our cohort every method was negative or neutral for finding causal proteins (cowrd reports IMPUTE_PROTEIN_2026-11-05_v2,
-MNAR_REPORT_2026-10-28): top-1 recovery -6.4 to -2.0 points, calls per proteome 17 -> 24-47; the owner chose missing-value flags instead
-(2026-10-29). Offered for cohorts and comparisons where an imputed input is wanted. Imputation is in log2 intensity, written back as intensities.
+OFF by default: an imputed value is not a measurement, and missing-value flags (mnar) are the default readout of missing proteins.
+For comparisons where an imputed input is wanted. Imputation is in log2 intensity, written back as intensities.
   mindet      every missing value of a sample = the 1 % quantile of its observed log2 intensities (imputeLCMD MinDet)
   qrilc       per sample a normal fitted to the upper 70 % of the observed values by quantile regression; missing values drawn from it,
               truncated above the sample's lowest observed value (samples with < 50 observed values are left as they are)

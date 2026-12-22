@@ -1,6 +1,6 @@
 """Detectability per cell: the probability that a 50 % / 75 % loss of this protein would be called genome-wide in this sample's fit (detect_p50 / detect_p75).
 
-Served-fit formula (cowrd Scripts/proteomics/detectability.py power_served; BY-only calibration by ClinVal, 2026-12-10):
+Formula:
     P = Phi((|log2FC| * s_gene * scale_fit - z_line_fit) / c_fit),   detect_p50: log2FC = -1, detect_p75: log2FC = -2
 Coefficients are an INPUT (cohort-calibrated; not shipped): a directory with gene_sensitivity.parquet (ensembl_gene_id, N_ref, s, s_lo, s_hi, s_source),
 fit_scale.parquet (fit_id, N_ref, scale, scale_lo, scale_hi, z_line, c, z_gw_at_Nfit) and manifest.json (fallback: cohort median of s at N_ref).

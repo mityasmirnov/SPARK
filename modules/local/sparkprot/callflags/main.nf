@@ -7,24 +7,28 @@ process SPARKPROT_CALLFLAGS {
     container "ghcr.io/mityasmirnov/sparkprot:0.3.0dev"
 
     input:
-    tuple val(meta), path(scores)        // caller summary (PROTRIDER summary columns)
+    tuple val(meta), path(scores), path(fit_parameters)   // PROTRIDER summary + fit parameters
     path samplesheet
+    val centre                           // true: centre z on the batch median and recompute the calls
+    val batch_column
 
     output:
-    tuple val(meta), path("${prefix}.flagged.csv")  , emit: flagged
-    tuple val(meta), path("${prefix}.flags_qc.json"), emit: qc
+    tuple val(meta), path("${prefix}.protrider_calls.csv")  , emit: calls
+    tuple val(meta), path("${prefix}.protrider_calls_qc.json"), emit: qc
     tuple val("${task.process}"), val("sparkprot"), eval("sparkprot --version"), topic: versions, emit: versions_sparkprot
 
     script:
     def args = task.ext.args ?: ''
-    prefix = task.ext.prefix ?: "${meta.id}.protrider"
+    prefix = task.ext.prefix ?: "${meta.id}"
+    def ct = centre ? "--batch-column ${batch_column}" : "--no-centring --batch-column ${batch_column}"
     """
-    sparkprot call-flags --scores ${scores} --samplesheet ${samplesheet} --out ${prefix}.flagged.csv --qc ${prefix}.flags_qc.json ${args}
+    sparkprot call-flags --scores ${scores} --fit-parameters ${fit_parameters} --samplesheet ${samplesheet} ${ct} \\
+        --out ${prefix}.protrider_calls.csv --qc ${prefix}.protrider_calls_qc.json ${args}
     """
 
     stub:
-    prefix = task.ext.prefix ?: "${meta.id}.protrider"
+    prefix = task.ext.prefix ?: "${meta.id}"
     """
-    touch ${prefix}.flagged.csv ${prefix}.flags_qc.json
+    touch ${prefix}.protrider_calls.csv ${prefix}.protrider_calls_qc.json
     """
 }

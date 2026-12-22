@@ -48,9 +48,9 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
   Fail: proteins or mix correlation below median - 5 MAD, predicted sex differs from the recorded `sex`, identity mismatch (optional identity table). Warn: missing share above median + 5 MAD, shift from the mix median > 1 log2, whole-mix shift > 3 log2, low bridge correlation, low MaxQuant identification rate of the mix (optional summary.txt), outlier burden > max(30, median + 5 MAD), ambiguous sex or identity. Samples are labelled, never removed; complex calls are withheld for failed samples.
 - `<search_id>.proteome_qc_failed.txt`, `<search_id>.proteome_qc.json` (counts per check, recorded vs predicted sex), and a MultiQC table.
 
-### Batch correction (optional)
+### PROTRIDER input
 
-With `--batch_correction bridge_rowshift` or `pooled_reference`: `<outdir>/sparkprot/<search_id>.batch_corrected.parquet`, the PROTRIDER input after the row shift.
+`<outdir>/sparkprot/<search_id>.protrider_input.parquet` (and `<search_id>.peptides.protrider_input.parquet`): the gene matrix with one reference channel (`is_bridge`, `is_pool`) kept, the one with the most proteins. The other reference channels get no PROTRIDER z. With `--batch_correction bridge_rowshift` or `pooled_reference` the gene values are row-shifted first, using all reference channels.
 
 ### Imputation (optional)
 
@@ -58,7 +58,7 @@ With `--impute <method>`: `<outdir>/sparkprot/<search_id>.imputed.parquet`, the 
 
 ### Coverage
 
-- `<search_id>.coverage_levels.tsv`: per group (each plex, else each run block or mix) and overall: samples, proteins, missing share, proteins analysable at d70 / d50 / d30 (quantified in at least 70 / 50 / 30 % of the samples; d70 is the served default) and the missing share among them.
+- `<search_id>.coverage_levels.tsv`: per group (each plex, else each run block or mix) and overall: samples, proteins, missing share, proteins analysable at d70 / d50 / d30 (quantified in at least 70 / 50 / 30 % of the samples; d70 is the default) and the missing share among them.
 - `<search_id>.missing_mechanism.tsv` (TMT): share of the missing cells that are mix-wide (no channel of the mix has the protein) or channel-specific (other channels of the mix have it).
 - `<search_id>.detection_curve.tsv`: proteins analysable at each level when only N samples are measured (random subsets, 20 draws per N; median and 5-95 % range), per group and overall; a line plot in the MultiQC report.
 
@@ -77,9 +77,12 @@ With `--impute <method>`: `<outdir>/sparkprot/<search_id>.imputed.parquet`, the 
 - `<outdir>/sparkprot/<search_id>.full_table.parquet`: one row per (sample, gene) of the matrix, including cells without a value (they carry detection and missing-value columns with empty statistics). The PROTRIDER summary columns are kept as they are. Added: lower_snake copies (`z`, `log2fc`, `p`, `padj`), `fc_pct` (100 x (2^log2fc - 1)), `call_level` (genome-wide: padj < 0.1 and |z| >= 2; nominal: |z| >= 1.96; none), `rank_in_sample` / `rank_in_gene` (by p, with their n), detection x of n per mix and overall, missing-value flags and reasons, ppm and copies (raw and common scale), `abundance_class`, call flags (mix-centred z, mix-mate, stability), gene meta (`protein_qc_low`), sample QC and the sample-sheet context (mix, plex, batch_run, channel).
 - `<outdir>/sparkprot/<search_id>.clinical_table.tsv`: the short table a clinician reads: z, fold change in %, p, padj, call level, ranks and detection as "k of n", missing-value flag and reason, abundance class, copies per cell, call stability, mix-mate flag, sample QC, protein QC; `detect_p50` / `detect_p75` with `--detectability`.
 
-### Call flags
+### PROTRIDER calls
 
-- `<outdir>/sparkprot/<search_id>.protrider.flagged.csv`: the PROTRIDER summary plus `PROTEIN_ZSCORE_MIXCENTRED` (z minus the gene's median z in the sample's TMT mix), `n_mixmates_also_outlier` (rows with |z| > 2: other samples of the same mix with |z| > 2 in the same gene and direction) and `mixmate_shared` (at least 2 such mix-mates). Shared calls are flagged, never removed. With z intervals in the PROTRIDER output (`PROTEIN_ZSCORE_q025` / `_q975`; PROTRIDER fork with confidence intervals by subsampling, newer than the pinned image) also `call_stable`: false when the interval of a call reaches |z| < 2; without intervals it is empty (not assessed). PROTRIDER's own `STABLE_CALL` (called in at least 80 % of subsample fits) is kept unchanged.
+- `<outdir>/sparkprot/<search_id>.protrider_calls.csv`: the calls every later step reads (result tables, ORA, GSEA, QC, complexes on PROTRIDER, run report). With `--batch_correction mix_median_z` (default), z and log2 fold change are centred on the gene's median in the sample's batch, and p, the Benjamini-Yekutieli adjusted p and `PROTEIN_outlier` are recomputed from the centred z. The values of the fit stay in `*_UNCENTRED` columns. A gene measured in fewer than 5 samples of the batch, or a sample without a batch, is not centred: with 2-4 channels the median is too noisy and centring gives worse calls than none. PROTRIDER's own rank and `*_CENTRED` fold-change columns still refer to the fit.
+  - `n_mixmates_also_outlier`: for |z| > 2, the other samples of the batch with |z| > 2 in the same gene and direction; `mixmate_shared`: at least 2 of them. Shared calls are flagged, never removed.
+  - `call_stable`: false when the z interval of a call reaches |z| < 2. It needs z intervals in the fit (`PROTEIN_ZSCORE_q025` / `_q975`), which the pinned PROTRIDER image does not write yet; until then the column is absent. PROTRIDER's own `STABLE_CALL` is kept unchanged.
+- `<outdir>/sparkprot/<search_id>.protrider_calls_qc.json`: calls before and after centring, samples not centred, share of calls shared with mix-mates.
 
 ### Complexes and mitotyping
 

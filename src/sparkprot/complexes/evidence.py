@@ -368,7 +368,7 @@ def run_full_complexes_pipeline(
 
     ctrls = [s for s in control_samples if s in samples]
     if len(ctrls) < 2:
-        # Cohort-internal: CowRD has almost no true unaffected controls.
+        # Too few controls: use the whole cohort as its own reference.
         ctrls = list(samples)
 
     mito_tidy = run_mitotyping_layers(

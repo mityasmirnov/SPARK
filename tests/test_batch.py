@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from sparkprot.batch import correct
+from sparkprot.batch import correct, fit_input
 
 
 def synth(ref_col="is_bridge"):
@@ -35,3 +35,24 @@ def test_default_leaves_input():
     M, sheet = synth()
     out, qc = correct(M, sheet, "mix_median_z")
     assert out is M and not qc["input_changed"]
+
+
+def test_one_reference_channel_per_fit():
+    """Reference channels are one person measured in every mix: PROTRIDER gets one of them, the best covered."""
+    M, sheet = synth()
+    M.iloc[:50, 8] = np.nan                                                  # the bridge of mix 1 is the worst covered
+    out, qc = fit_input(M, sheet, "mix_median_z")
+    refs = set(sheet.sample_id[sheet.is_bridge])
+    assert len(refs & set(out.columns)) == 1 and "M1_0" not in out and set(M.columns) - refs <= set(out.columns)
+    assert qc["reference_channels_in_fit"] == 1 and qc["reference_channels"] == 4
+    pd.testing.assert_frame_equal(out, M[out.columns])                       # values untouched by the default mode
+    assert len(refs & set(fit_input(M, sheet, "bridge_rowshift", references_per_fit=0)[0].columns)) == 0
+    # the row shift uses every bridge before they are dropped
+    a = fit_input(M, sheet, "bridge_rowshift")[0]; b = correct(M, sheet, "bridge_rowshift")[0]
+    pd.testing.assert_frame_equal(a, b[a.columns])
+
+
+def test_no_reference_column_keeps_every_sample():
+    M, sheet = synth()
+    out, qc = fit_input(M, sheet.drop(columns="is_bridge"), "none")
+    assert list(out.columns) == list(M.columns) and qc["reference_channels"] == 0

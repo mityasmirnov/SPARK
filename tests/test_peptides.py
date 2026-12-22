@@ -28,3 +28,15 @@ def test_simes_gene_call_from_centred_peptides():
     hit = g[(g.sampleID == "S04") & (g.proteinID == "G007")].iloc[0]
     assert hit.PROTEIN_outlier and hit.n_peptides_tested == 3 and qc["calls"] <= 3
     assert abs(detail.groupby(detail.sampleID.isin(samples[:15])).PEPTIDE_ZSCORE_CENTRED.median()).max() < 0.1
+
+
+def test_excluded_samples_are_not_read(tmp_path):
+    from pathlib import Path
+    from sparkprot.cli import main
+    d = Path(__file__).parent / "data" / "peptides_synth"
+    sheet = pd.read_csv(d / "samplesheet.csv", dtype=str)
+    gone = sheet.sample_id.iloc[1]
+    sheet.assign(exclude=["true" if x == gone else "" for x in sheet.sample_id]).to_csv(tmp_path / "s.csv", index=False)
+    main(["peptides", "--peptides", str(d / "peptides.txt.gz"), "--samplesheet", str(tmp_path / "s.csv"), "--out", str(tmp_path / "p.parquet")])
+    X = pd.read_parquet(tmp_path / "p.parquet")
+    assert gone not in X.columns and X.shape[1] == len(sheet) - 1

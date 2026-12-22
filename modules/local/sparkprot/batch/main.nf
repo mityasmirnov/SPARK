@@ -9,22 +9,23 @@ process SPARKPROT_BATCH {
     input:
     tuple val(meta), path(matrix)
     path samplesheet
-    val mode                             // bridge_rowshift | pooled_reference
+    val mode                             // bridge_rowshift | pooled_reference change the values; mix_median_z | none do not
     val batch_column
 
     output:
-    tuple val(meta), path("${prefix}.batch_corrected.parquet"), emit: matrix
+    tuple val(meta), path("${prefix}.protrider_input.parquet"), emit: matrix
     tuple val("${task.process}"), val("sparkprot"), eval("sparkprot --version"), topic: versions, emit: versions_sparkprot
 
     script:
+    def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
     """
-    sparkprot batch --matrix ${matrix} --samplesheet ${samplesheet} --mode ${mode} --batch-column ${batch_column} --out ${prefix}.batch_corrected.parquet
+    sparkprot batch --matrix ${matrix} --samplesheet ${samplesheet} --mode ${mode} --batch-column ${batch_column} --out ${prefix}.protrider_input.parquet ${args}
     """
 
     stub:
     prefix = task.ext.prefix ?: "${meta.id}"
     """
-    touch ${prefix}.batch_corrected.parquet
+    touch ${prefix}.protrider_input.parquet
     """
 }

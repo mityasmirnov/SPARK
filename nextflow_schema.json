@@ -182,7 +182,7 @@
                         "missforest"
                     ],
                     "description": "Impute missing values of the PROTRIDER input (off by default).",
-                    "help_text": "Only the PROTRIDER input is imputed; MixFit, limma, QC and the missing-value flags use the measured values. In our cohort every method lowered causal-protein recovery or added calls (top-1 -6.4 to -2.0 points; calls per proteome 17 -> 24-47), so missing-value flags are the default readout. Genes detected in fewer than 30 % of samples are dropped (ext.args --floor).",
+                    "help_text": "Only the PROTRIDER input is imputed; MixFit, limma, QC and the missing-value flags use the measured values. Imputed values are not measurements: missing-value flags are the default readout of missing proteins. Genes detected in fewer than 30 % of samples are dropped (ext.args --floor).",
                     "fa_icon": "fas fa-fill-drip"
                 },
                 "batch_correction": {
@@ -194,14 +194,14 @@
                         "pooled_reference",
                         "none"
                     ],
-                    "description": "Batch correction of the PROTRIDER input.",
-                    "help_text": "`mix_median_z` (default, the convention of our served fits): input unchanged, z centred on the protein's batch median after the fit (column PROTEIN_ZSCORE_MIXCENTRED). `bridge_rowshift`: per batch and protein subtract (mean of the batch's bridge channels - grand mean of all bridges) on log2 values. `pooled_reference`: the same with the pooled-reference channels (`is_pool`). `none`: nothing.",
+                    "description": "Batch correction of the PROTRIDER calls.",
+                    "help_text": "`mix_median_z` (default): input unchanged; the fitted z is centred on the gene's batch median and p, adjusted p and the calls are recomputed. `bridge_rowshift`: per batch and protein subtract (mean of the batch's bridge channels - grand mean of all bridges) on the log2 input. `pooled_reference`: the same with the pooled-reference channels (`is_pool`). `none`: the calls of the fit.",
                     "fa_icon": "fas fa-layer-group"
                 },
                 "batch_column": {
                     "type": "string",
                     "default": "mix",
-                    "description": "Sample-sheet column that defines the batch for --batch_correction (mix, plex, batch_run).",
+                    "description": "Sample-sheet column that defines the batch (mix, plex, batch_run).",
                     "fa_icon": "fas fa-columns"
                 },
                 "detectability": {
@@ -251,7 +251,7 @@
                         "protrider"
                     ],
                     "description": "Which outlier z the complex scores are built from.",
-                    "help_text": "`mixfit` (default) runs MixFit and scores complexes on its z: in our cohort MixFit complex scores found more causal complexes than the PROTRIDER family (27 vs 25 of 82). `protrider` uses the PROTRIDER summary.",
+                    "help_text": "`mixfit` (default) runs MixFit and scores complexes on its z, from which the TMT-mix effect is removed. `protrider` uses the PROTRIDER summary.",
                     "fa_icon": "fas fa-project-diagram"
                 }
             }

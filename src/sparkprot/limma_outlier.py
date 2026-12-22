@@ -1,4 +1,4 @@
-"""limma one-sample-against-the-rest outliers, as in the proteomics paper (port of cowrd Scripts/proteomics/rule_callers.py limma; same model).
+"""limma one-sample-against-the-rest outliers, as in the proteomics paper.
 
 The paper's R function (wrapper_aberrant_protein_expr_simple) in closed form: rows with at most 30 % missing; log2 after DESeq2-style size factors
 (median of ratios over complete rows); per sample i the design is intercept + indicator of i (+ the TMT mix as a factor, the default). With the
@@ -11,6 +11,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from scipy import special, stats
+
+from .fdr import adjust
 
 
 def trigamma_inverse(x):
@@ -35,16 +37,6 @@ def fit_f_dist(s2, df):
         return np.inf, np.exp(emean)
     d0 = 2 * trigamma_inverse(evar)
     return d0, np.exp(emean + special.digamma(d0 / 2) - np.log(d0 / 2))
-
-
-def by_adjust(p):
-    out = np.full_like(p, np.nan); ok = np.isfinite(p); n = ok.sum()
-    if n:
-        o = np.argsort(p[ok])
-        q = p[ok][o] * n * np.sum(1 / np.arange(1, n + 1)) / np.arange(1, n + 1)
-        q = np.minimum.accumulate(q[::-1])[::-1].clip(max=1)
-        r = np.empty(n); r[o] = q; out[ok] = r
-    return out
 
 
 def limma_one_vs_rest(L, batch):
@@ -77,7 +69,7 @@ def limma_one_vs_rest(L, batch):
         tdf = df[:, i] + (d0 if np.isfinite(d0) else 1e6)
         with np.errstate(invalid="ignore", divide="ignore"):
             P[:, i] = 2 * stats.t.sf(np.abs(coef[:, i] / np.sqrt(post * v[:, i])), tdf)
-    A = np.column_stack([by_adjust(P[:, i]) for i in range(N)])
+    A = np.column_stack([adjust(P[:, i], "by") for i in range(N)])
     return coef, P, A, coef / row_sd[:, None]
 
 

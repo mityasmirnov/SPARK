@@ -1,6 +1,6 @@
 """Versioned id map: Ensembl gene / transcript / protein <-> UniProt accession + isoform <-> HGNC id, symbol, aliases; chromosome and biotype.
 
-Built from public files only (DESIGN.md 3.1); every build writes a manifest with source URLs, sizes and sha256:
+Built from public files only; every build writes a manifest with source URLs, sizes and sha256:
   Ensembl  <release>/tsv/homo_sapiens/Homo_sapiens.<assembly>.<release>.uniprot.tsv.gz   ENSG/ENST/ENSP <-> UniProt (SwissProt, TrEMBL, isoforms)
            <release>/gtf/homo_sapiens/Homo_sapiens.<assembly>.<release>.chr.gtf.gz       gene name, biotype, chromosome (gene lines only)
   HGNC     hgnc_complete_set.txt                                                          hgnc_id, approved / alias / previous symbols, Ensembl gene
@@ -10,7 +10,6 @@ Outputs (prefix idmap_<assembly>_e<release>_hgnc<date>):
   .genes.parquet     one row per ENSG: gene_name, biotype, chrom, start, end, hgnc_id, hgnc_symbol
   .symbols.parquet   symbol -> hgnc_id, kind (approved / alias / previous)   (symbols are never used as keys, only to resolve user input)
   .manifest.json
-Replaces cowrd's FASTA-header-only keying (build_protein_matrices.py) and the gene_key / HGNC harmonisation (GENE-ID-HARMONIZATION, 2026-11-07).
 """
 from __future__ import annotations
 

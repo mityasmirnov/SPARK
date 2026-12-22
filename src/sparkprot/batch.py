@@ -1,13 +1,15 @@
-"""Input batch correction before PROTRIDER (DESIGN section 2.1; `--batch_correction`).
+"""The PROTRIDER input: batch correction (`--batch_correction`), then the choice of reference channels (`--references_per_fit`).
 
-  mix_median_z      default, the served convention: no input change; after the fit z minus the protein's median z in its batch
-                    (PROTEIN_ZSCORE_MIXCENTRED, written by the call flags).
+  mix_median_z      default: no input change; after the fit z minus the protein's median z in its batch
+                    and p, padj and the calls recomputed (call_flags).
   bridge_rowshift   on log2 values, per batch and protein subtract (mean of the batch's bridge channels - grand mean of all bridge channels):
-                    the limma-style row shift (mengchen18 RFunctionCollection rowshift; cowrd bridge_audit.py). A protein missing in a batch's
+                    the limma-style row shift (mengchen18 RFunctionCollection rowshift). A protein missing in a batch's
                     bridges takes (mean of the batch - mean of the batch means) instead.
   pooled_reference  the same with the pooled-reference channels (is_pool) as the reference.
   none              no correction.
-Reference channels stay in the matrix (PROTRIDER fits them like any sample); missing values stay missing.
+
+Reference channels (is_bridge, is_pool) are the same sample measured in every batch. Many copies of one sample in a fit are learned as normal, so only
+`references_per_fit` of them (default 1, the best covered) go into PROTRIDER; the correction uses all of them first. Missing values stay missing.
 """
 from __future__ import annotations
 
@@ -48,3 +50,17 @@ def correct(M: pd.DataFrame, sheet: pd.DataFrame, mode: str, batch_col: str = "m
     out, S = rowshift(M, s[batch_col], ref)
     return out, {"mode": mode, "input_changed": True, "batches": int(S.shape[1]), "reference_channels": int(ref.reindex(M.columns).fillna(False).sum()),
                  "shift_abs_median_log2": round(float(np.nanmedian(np.abs(S.to_numpy()))), 4)}
+
+
+def fit_input(M: pd.DataFrame, sheet: pd.DataFrame, mode: str, batch_col: str = "mix", references_per_fit: int = 1) -> tuple[pd.DataFrame, dict]:
+    """correct(), then drop all but the best covered reference channels."""
+    out, qc = correct(M, sheet, mode, batch_col)
+    s = sheet.set_index("sample_id")
+    is_ref = pd.Series(False, index=s.index)
+    for c in ("is_bridge", "is_pool"):
+        if c in s:
+            is_ref |= s[c].astype(str).str.upper().isin(["TRUE", "1", "YES"])
+    refs = [c for c in M.columns if is_ref.get(c, False)]
+    keep = set(M[refs].notna().sum().sort_values(ascending=False, kind="stable").index[:references_per_fit])
+    out = out[[c for c in out.columns if c not in refs or c in keep]]
+    return out, {**qc, "reference_channels": len(refs), "reference_channels_in_fit": len(keep), "samples_in_fit": int(out.shape[1])}

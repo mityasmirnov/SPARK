@@ -1,4 +1,4 @@
-"""Per-sample proteome QC with fail / warn flags (port of cowrd Scripts/proteomics/proteome_sample_qc.py; same metrics, same thresholds).
+"""Per-sample proteome QC with fail / warn flags.
 
 Metrics per sample: proteins quantified; missing share among genes quantified in >= 50 % of samples; median log2 intensity and its shift from its
 TMT mix's median; whole-mix shift against the cohort; Spearman correlation with the median profile of the other samples of its mix, with the

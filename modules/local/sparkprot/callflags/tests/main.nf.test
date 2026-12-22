@@ -12,15 +12,19 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/peptides_synth/protrider_summary.csv.gz", checkIfExists: true) ]
-                input[1] = file("${projectDir}/tests/data/peptides_synth/samplesheet.csv", checkIfExists: true)
+                def d = "${projectDir}/tests/data/tables_synth"
+                input[0] = [ [ id:"synth" ], file("\$d/protrider_summary.csv", checkIfExists: true), file("\$d/fit_parameters.csv", checkIfExists: true) ]
+                input[1] = file("\$d/samplesheet.csv", checkIfExists: true)
+                input[2] = true
+                input[3] = "mix"
                 """
             }
         }
         then {
             assertAll(
                 { assert process.success },
-                { assert path(process.out.flagged[0][1]).readLines()[0].contains("mixmate_shared") },
+                { assert path(process.out.calls[0][1]).readLines()[0].contains("PROTEIN_ZSCORE_UNCENTRED") },
+                { assert path(process.out.qc[0][1]).json.z == "centred on the batch median" },
                 { assert snapshot(process.out.findAll { key, val -> key.startsWith("versions") }).match() }
             )
         }
@@ -31,8 +35,11 @@ nextflow_process {
         when {
             process {
                 """
-                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/peptides_synth/protrider_summary.csv.gz", checkIfExists: true) ]
-                input[1] = file("${projectDir}/tests/data/peptides_synth/samplesheet.csv", checkIfExists: true)
+                def d = "${projectDir}/tests/data/tables_synth"
+                input[0] = [ [ id:"synth" ], file("\$d/protrider_summary.csv", checkIfExists: true), file("\$d/fit_parameters.csv", checkIfExists: true) ]
+                input[1] = file("\$d/samplesheet.csv", checkIfExists: true)
+                input[2] = true
+                input[3] = "mix"
                 """
             }
         }

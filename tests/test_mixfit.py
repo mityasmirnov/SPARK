@@ -34,7 +34,7 @@ def test_planted_outlier_and_no_zero_sum():
 
 def test_bridge_helps_and_pca_runs():
     M, sheet = synth()
-    L, mix, br, _ = prepare(M, sheet)
+    L, mix, br, *_ = prepare(M, sheet)
     z_none, _ = fit(L, mix, br, "none")
     z_blup, _ = fit(L, mix, br, "blup_loo")
     pm = mix[~br]
@@ -59,3 +59,15 @@ def test_no_bridges_still_removes_mix_effect():
     # without the fallback s_u^2 = 0 left the mix effect in (r ~ +0.4); members-only keeps part of the zero-sum (r between -1/(n-1) and 0)
     assert qc["bridges"] == 0 and qc["zero_sum_expectation"] < qc["within_mix_r_mixfit"] < 0.02
     assert t.loc[t.sampleID == "M3_S2"].sort_values("PROTEIN_ZSCORE").proteinID.iloc[0] == "G007"
+
+
+def test_rarely_detected_proteins_do_not_touch_the_others():
+    """The detection filter comes before the sample median and the PCA: proteins that are not tested must not change any z."""
+    M, sheet = synth()
+    rng = np.random.default_rng(5)
+    rare = pd.DataFrame(2 ** rng.normal(14, 1, (200, M.shape[1])), index=[f"R{i}" for i in range(200)], columns=M.columns)
+    rare = rare.where(rng.random(rare.shape) < 0.5)          # detected in about half of the samples: below the 70 % default
+    a, qa = call(M, sheet, k=5)
+    b, qb = call(pd.concat([M, rare]), sheet, k=5)
+    assert qa["genes"] == qb["genes"] == len(M)
+    np.testing.assert_allclose(a.PROTEIN_ZSCORE, b.PROTEIN_ZSCORE)

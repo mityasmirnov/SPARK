@@ -13,6 +13,7 @@ process PROTRIDER_FIT {
     output:
     tuple val(meta), path("${prefix}")                              , emit: results
     tuple val(meta), path("${prefix}/protrider_summary.csv")        , emit: summary
+    tuple val(meta), path("${prefix}/fit_parameters.csv")           , emit: fit_parameters
     tuple val("${task.process}"), val("protrider"), eval("python -c 'import importlib.metadata as m; print(m.version(\"protrider\"))'"), topic: versions, emit: versions_protrider
 
     script:
@@ -33,6 +34,6 @@ process PROTRIDER_FIT {
     prefix = task.ext.prefix ?: "${meta.id}.protrider"
     """
     mkdir ${prefix}
-    touch ${prefix}/protrider_summary.csv
+    touch ${prefix}/protrider_summary.csv ${prefix}/fit_parameters.csv
     """
 }

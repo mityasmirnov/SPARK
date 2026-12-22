@@ -1,21 +1,19 @@
-"""Calibrated complex calls and mitotype scores on outlier z (port of the cowrd served chain; same rules, same defaults).
+"""Calibrated complex calls and mitotype scores on outlier z.
 
-Scores (cowrd Scripts/proteomics/rule_complex_mitotype.py, complex_mitotype_tables.py):
+Scores:
   complex   mean member z per complex (>= 2 quantified members and >= half of the annotated), standardised per complex across samples;
             complex_z = standardised mean (negative = loss).
   mitotype  mean member z per pathway (>= 3 quantified genes, coverage >= 0.3); score_abs and score_rel (centred within the sample)
             as robust z against the cohort, sign flipped so that a high score is a loss; ranked within the sample.
-Calibration of the complex score (cowrd attach_complex_calibration.py + attach_complex_nulls.py, served default null 'cohort_loso'):
+Calibration of the complex score (default null: leave one sample out):
   adjust    complex_z_adj = complex_z minus the complex's median within its plex (plexes with >= 6 samples), minus the sample's median over
             complexes, divided by the sample's MAD (rescaled to the pooled MAD).
   null      leave-one-sample-out robust centre / scale per complex (every sample is in the null; option 'twopass': trimmed reference, 30 % cap).
   p         scaled-t fitted to the left and right tail separately, per stratum of quantified members (2-3, 4-6, 7-12, 13+; < 2,000 values per
             tail falls back to the pooled fit); two-sided p = min(1, 2 x directional).
   call      BH within the sample; call = padj < 0.1 and |complex_z| >= 2; withheld (0) for samples listed as QC-failed.
-  rule      `call` = the optimised complex rule served by default since 2026-11-16 (cowrd attach_complex_rule.py; chosen on solved patients,
-            held out: 18 % of causal complexes found vs 8 % with the padj call, specificity 99.7 %): complex_z <= -3, >= 3 observed members,
-            >= 1 member and >= 30 % of members with z <= -2, not carried by one member; withheld for QC-failed samples. complex_call keeps the
-            padj call above (padj < 0.1 and |complex_z| >= 2).
+  rule      `call` = the default complex rule: complex_z <= -3, >= 3 observed members, >= 1 member and >= 30 % of members
+            with z <= -2, not carried by one member; withheld for QC-failed samples. complex_call keeps the padj call above.
   driven    complex_single_member_driven (all cells): the mean z of the other members is above half of the complex mean (one member carries it).
 """
 from __future__ import annotations
@@ -27,6 +25,7 @@ import pandas as pd
 from scipy import stats
 
 from .complexes.scaled_t_null import fit_scaled_t_null
+from .fdr import adjust_within
 
 STRATA = ((2, 3), (4, 6), (7, 12), (13, 10**9))
 MIN_NULL = 2000
@@ -165,16 +164,6 @@ def _p(z, st, fits):
     return p
 
 
-def _bh_within(p, group):
-    q = pd.Series(np.nan, index=range(len(p)))
-    for _, idx in pd.Series(range(len(p))).groupby(np.asarray(group)):
-        v = p[idx.to_numpy()]; ok = np.isfinite(v); m = int(ok.sum())
-        if m:
-            ii = idx.to_numpy()[ok]; o = np.argsort(v[ok]); r = v[ok][o] * m / np.arange(1, m + 1)
-            r = np.minimum.accumulate(r[::-1])[::-1]; tmp = np.empty(m); tmp[o] = np.minimum(r, 1); q.iloc[ii] = tmp
-    return q.to_numpy()
-
-
 def call_complexes(summary: pd.DataFrame, membership: pd.DataFrame, plex: pd.Series | None = None, failed: set | None = None,
                    null: str = "loso", min_null: int = MIN_NULL) -> tuple[pd.DataFrame, dict]:
     """Complex scores + calibrated calls. membership: geneID, COMPLEX (same gene key as the summary). plex: sample -> plex / TMT batch for the adjustment."""
@@ -190,10 +179,10 @@ def call_complexes(summary: pd.DataFrame, membership: pd.DataFrame, plex: pd.Ser
     z = t.complex_z_null.to_numpy(float)
     fits = _fits(z, st, min_null)
     t["complex_p"] = _p(z, st, fits)
-    t["complex_padj"] = _bh_within(t.complex_p.to_numpy(), t["sample"].to_numpy())
+    t["complex_padj"] = adjust_within(t.complex_p.to_numpy(), t["sample"].to_numpy())
     t["complex_call_withheld"] = t["sample"].isin(failed or set()).astype("int16")
     t["complex_call"] = ((t.complex_padj < THRESHOLD) & (t.complex_z.abs() >= MIN_Z) & (t.complex_call_withheld == 0)).astype("int16")
-    # optimised rule features from the observed members (served attach_complex_rule.rule_features)
+    # optimised rule features from the observed members
     gix = {g: i for i, g in enumerate(G.index)}; cix = {c: j for j, c in enumerate(G.columns)}
     V = G.to_numpy(float)
     n_down = np.zeros(len(t)); others = np.full(len(t), np.nan); mean = t.mean_z.to_numpy(float)

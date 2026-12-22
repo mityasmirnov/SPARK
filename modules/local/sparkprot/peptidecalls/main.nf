@@ -7,8 +7,9 @@ process SPARKPROT_PEPTIDECALLS {
     container "ghcr.io/mityasmirnov/sparkprot:0.3.0dev"
 
     input:
-    tuple val(meta), path(scores)        // protrider_summary.csv of the peptide fit
+    tuple val(meta), path(scores), path(fit_parameters)   // PROTRIDER summary + fit parameters of the peptide fit
     path samplesheet
+    val batch_column
 
     output:
     tuple val(meta), path("${prefix}.peptide_gene_summary.csv"), emit: summary
@@ -20,7 +21,7 @@ process SPARKPROT_PEPTIDECALLS {
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
     """
-    sparkprot peptide-calls --scores ${scores} --samplesheet ${samplesheet} --out ${prefix}.peptide_gene_summary.csv --detail ${prefix}.peptide_detail.parquet --qc ${prefix}.peptide_calls_qc.json ${args}
+    sparkprot peptide-calls --scores ${scores} --fit-parameters ${fit_parameters} --samplesheet ${samplesheet} --batch-column ${batch_column} --out ${prefix}.peptide_gene_summary.csv --detail ${prefix}.peptide_detail.parquet --qc ${prefix}.peptide_calls_qc.json ${args}
     """
 
     stub:

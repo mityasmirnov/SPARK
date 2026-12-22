@@ -1,6 +1,6 @@
 """Readers for external (label-free / DIA) protein-group reports into the SPARK schema (schema.Search).
 
-Ported from the cowrd ClinVal loader (Scripts/proteomics/external_loaders.py, 2026-12-14) with SPARK conventions:
+Conventions:
   - every protein group is KEPT; contaminants, reverse hits, only-by-site and q-value are flags (filtering is a separate, reported step: `filter_groups`);
   - X is linear intensity, groups x runs; 0 is read as missing (NaN); nothing is imputed;
   - imputation is an explicit input (`imputed=True` for reports exported with run-wise imputation); a report without any missing value only raises a warning.

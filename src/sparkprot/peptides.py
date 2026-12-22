@@ -1,11 +1,10 @@
-"""Peptide-level outliers (port of the cowrd served peptide track: build_peptide_matrices.py --peptide-level, peptide_batch_z.py root,
-rule_peptide_level.combine; same rules).
+"""Peptide-level outliers.
 
   read_peptides   MaxQuant peptides.txt -> gene-unique peptides x samples (corrected reporter intensity; reverse hits and contaminants removed;
                   key "GENE:SEQUENCE"; a peptide counts only when its protein list maps to exactly one gene: Ensembl gene ids from the FASTA
                   headers, else MaxQuant's "Gene names").
   (PROTRIDER is fitted on this matrix by the pipeline, as on the gene matrix.)
-  combine         peptide z minus its median in the sample's TMT mix (adopted 2026-10-24: +7 causal genes in the top 10), normal two-sided p,
+  combine         peptide z minus its median in the sample's TMT mix, normal two-sided p,
                   BY over peptides per sample (detail table); per gene the Simes combination over its tested peptides with the z of the peptide
                   with the smallest p, BY over genes per sample (gene table, PROTRIDER summary columns, call at padj < 0.1).
 """
@@ -15,8 +14,9 @@ import re
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
+from .call_flags import batch_of, centre_on_batch
+from .fdr import adjust
 from .io_maxquant import reporter_column
 
 RXG = re.compile(r"\|(ENSG\d+)(?:\.\d+)?(?:_(?:\d+|PAR_Y))?\|")
@@ -51,16 +51,6 @@ def read_peptides(path, samples: pd.DataFrame) -> pd.DataFrame:
     return X.where(X > 0)
 
 
-def by_adjust(p):
-    out = np.full_like(p, np.nan); ok = np.isfinite(p); n = ok.sum()
-    if n:
-        o = np.argsort(p[ok])
-        q = p[ok][o] * n * np.sum(1 / np.arange(1, n + 1)) / np.arange(1, n + 1)
-        q = np.minimum.accumulate(q[::-1])[::-1].clip(max=1)
-        r = np.empty(n); r[o] = q; out[ok] = r
-    return out
-
-
 def combine(P: pd.DataFrame, Z: pd.DataFrame):
     """P, Z: samples x peptides (GENE:SEQUENCE). Returns genes, Bonferroni-min p, Simes p, z of the best peptide, peptide counts (samples x genes)."""
     genes = P.columns.str.split(":").str[0]
@@ -83,19 +73,16 @@ def combine(P: pd.DataFrame, Z: pd.DataFrame):
     return order, pm, ps, zz, nn
 
 
-def peptide_calls(summary: pd.DataFrame, sheet: pd.DataFrame, padj_cutoff: float = 0.1):
-    """PROTRIDER summary on the peptide matrix -> (gene table in PROTRIDER summary columns, peptide detail, qc)."""
-    u = summary.rename(columns={"sampleID": "sample", "proteinID": "peptide"})
-    Z = u.pivot_table(index="sample", columns="peptide", values="PROTEIN_ZSCORE", aggfunc="first")
-    mix = sheet.set_index("sample_id")["mix"].astype(str).reindex(Z.index).fillna("unknown") if "mix" in sheet else pd.Series("all", index=Z.index)
-    Zc = Z - Z.groupby(mix.to_numpy()).transform("median")
-    P = pd.DataFrame(2 * stats.norm.sf(np.abs(Zc.to_numpy(float))), index=Zc.index, columns=Zc.columns)
-    A = np.vstack([by_adjust(r) for r in P.to_numpy()])
-    detail = pd.DataFrame({"sampleID": np.repeat(Zc.index, Zc.shape[1]), "peptide": np.tile(Zc.columns, Zc.shape[0]),
-                           "PEPTIDE_ZSCORE_CENTRED": Zc.to_numpy().ravel(), "PEPTIDE_PVALUE": P.to_numpy().ravel(), "PEPTIDE_PADJ": A.ravel()})
-    detail = detail[detail.PEPTIDE_PVALUE.notna()].reset_index(drop=True)
+def peptide_calls(summary: pd.DataFrame, sheet: pd.DataFrame, padj_cutoff: float = 0.1, batch_column: str = "mix", dof: pd.Series | None = None):
+    """PROTRIDER summary on the peptide matrix -> (gene table in PROTRIDER summary columns, peptide detail, qc). Centring as for genes (call_flags)."""
+    t, batch = summary, batch_of(summary, sheet, batch_column)
+    if batch.notna().any():
+        t, _ = centre_on_batch(summary, batch, padj_cutoff, dof)
+    Zc, P = (t.pivot_table(index="sampleID", columns="proteinID", values=c, aggfunc="first") for c in ("PROTEIN_ZSCORE", "PROTEIN_PVALUE"))
+    detail = t.loc[t.PROTEIN_PVALUE.notna(), ["sampleID", "proteinID", "PROTEIN_ZSCORE", "PROTEIN_PVALUE", "PROTEIN_PADJ"]].rename(
+        columns={"proteinID": "peptide", "PROTEIN_ZSCORE": "PEPTIDE_ZSCORE_CENTRED", "PROTEIN_PVALUE": "PEPTIDE_PVALUE", "PROTEIN_PADJ": "PEPTIDE_PADJ"}).reset_index(drop=True)
     genes, _pm, ps, zz, nn = combine(P, Zc)
-    As = np.vstack([by_adjust(r) for r in ps])
+    As = np.vstack([adjust(r, "by") for r in ps])
     S = len(Zc.index)
     g = pd.DataFrame({"sampleID": np.repeat(Zc.index, len(genes)), "proteinID": np.tile(np.asarray(genes), S), "PROTEIN_ZSCORE": zz.ravel(),
                       "PROTEIN_PVALUE": ps.ravel(), "PROTEIN_PADJ": As.ravel(), "n_peptides_tested": nn.ravel()})

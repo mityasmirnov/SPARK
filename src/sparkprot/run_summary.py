@@ -1,7 +1,7 @@
 """Run report for MultiQC: outlier calls per sample and caller, from the caller summaries of one search (PROTRIDER summary columns).
 
 One row per sample; one column per caller with the number of calls (PROTEIN_outlier true); plus the share of PROTRIDER calls that are
-mix-mate shared when the flagged table is given. Written as MultiQC custom content (table + bar plot of calls per caller).
+mix-mate shared when the summary has the flag. Written as MultiQC custom content (table + bar plot of calls per caller).
 """
 from __future__ import annotations
 
@@ -17,10 +17,10 @@ def _calls(path) -> pd.Series:
     return o.groupby(s["sampleID"].astype(str)).sum()
 
 
-def calls_table(summaries: dict[str, str], flagged: str | None = None) -> pd.DataFrame:
+def calls_table(summaries: dict[str, str]) -> pd.DataFrame:
     T = pd.DataFrame({name: _calls(p) for name, p in summaries.items()}).fillna(0).astype(int)
-    if flagged:
-        f = pd.read_csv(flagged, low_memory=False)
+    if "PROTRIDER" in summaries and "mixmate_shared" in pd.read_csv(summaries["PROTRIDER"], nrows=0):
+        f = pd.read_csv(summaries["PROTRIDER"], low_memory=False)
         call = f["PROTEIN_outlier"].astype(str).str.upper().eq("TRUE")
         sh = f["mixmate_shared"].astype(str).str.upper().eq("TRUE") & call
         T["PROTRIDER calls shared with mix-mates"] = sh.groupby(f["sampleID"].astype(str)).sum().reindex(T.index).fillna(0).astype(int)

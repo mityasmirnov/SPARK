@@ -1,13 +1,13 @@
-"""schema_kit: shared drawing kit for CowRD scientific schemas (hand-built SVG, no icons).
+"""schema_kit: shared drawing kit for scientific schemas (hand-built SVG, no icons).
 
-Style source: the fastHPO site figures (2026-12-03, owner: "super, I want these for everything").
+Style source: the fastHPO site figures (2026-12-03).
 Usage:
 
     from schema_kit import Svg, C, ramp, logbar, render_png
     s = Svg(1280, 600); s.title("AbProt", "One model explains every protein outlier.")
     ...; s.write("docs/projects/abprot/figures/abprot_schema.svg"); render_png(svg, png)
 
-Colours follow the CowRD figure rules: RNA blue, splicing light blue, protein red-orange, RNA+protein purple,
+Colours: RNA blue, splicing light blue, protein red-orange, RNA+protein purple,
 DNA slate, phenotype teal, model / core indigo, neutral greys.
 """
 from __future__ import annotations
