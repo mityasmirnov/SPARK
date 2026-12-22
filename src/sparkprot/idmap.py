@@ -1,6 +1,6 @@
 """Versioned id map: Ensembl gene / transcript / protein <-> UniProt accession + isoform <-> HGNC id, symbol, aliases; chromosome and biotype.
 
-Built from public files only (DESIGN.md 3.1); every build writes a manifest with source URLs, sizes and sha256:
+Built from public files only; every build writes a manifest with source URLs, sizes and sha256:
   Ensembl  <release>/tsv/homo_sapiens/Homo_sapiens.<assembly>.<release>.uniprot.tsv.gz   ENSG/ENST/ENSP <-> UniProt (SwissProt, TrEMBL, isoforms)
            <release>/gtf/homo_sapiens/Homo_sapiens.<assembly>.<release>.chr.gtf.gz       gene name, biotype, chromosome (gene lines only)
   HGNC     hgnc_complete_set.txt                                                          hgnc_id, approved / alias / previous symbols, Ensembl gene

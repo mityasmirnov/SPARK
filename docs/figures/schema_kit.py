@@ -1,6 +1,6 @@
 """schema_kit: shared drawing kit for CowRD scientific schemas (hand-built SVG, no icons).
 
-Style source: the fastHPO site figures (2026-12-03, owner: "super, I want these for everything").
+Style source: the fastHPO site figures (2026-12-03).
 Usage:
 
     from schema_kit import Svg, C, ramp, logbar, render_png

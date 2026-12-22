@@ -1,7 +1,7 @@
 """Over-representation analysis (ORA) of gene sets, per sample or for any gene list.
 
 ORA: hypergeometric test of the overlap between selected genes and each gene set, against a universe of genes that were TESTED (quantified),
-never the genome (DESIGN §3.4). Benjamini-Hochberg over the sets tested for one selection.
+never the genome. Benjamini-Hochberg over the sets tested for one selection.
 GSEA (preranked) runs through fgsea in R as published (modules/local/fgsea); `ranks_per_sample` writes its input from PROTRIDER results.
 
   read_gmt(path)                          gene sets {name: set(genes)} from a GMT file (name, description, genes...)
