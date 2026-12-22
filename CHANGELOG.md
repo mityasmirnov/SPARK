@@ -5,6 +5,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## v0.3.0dev - [unreleased]
 
+Development image: `ghcr.io/mityasmirnov/sparkprot:0.3.0dev` (public, 2026-12-22, digest `sha256:17d6fd3242fc1f3ec9ea00e35d2257d9f5b1abb7598db4575a726254eb92d475`).
+
 ### `Changed`
 
 - Complex calls are about 12 times faster (same results).

@@ -17,11 +17,10 @@ The test sheet is [tests/data/paper_tmt10/samplesheet_pipeline.csv](../tests/dat
 
 ## 2. Run
 
-The modules after v0.2.0 are on `dev`, and their container is not published yet. Clone the branch and build it once:
+The modules after v0.2.0 are on `dev`. Their container is public; the PROTRIDER image is not yet, so clone the branch and build that one once:
 
 ```bash
 git clone -b dev https://github.com/mityasmirnov/SPARK && cd SPARK
-docker build -f docker/Dockerfile -t ghcr.io/mityasmirnov/sparkprot:0.3.0dev .
 docker build -f docker/protrider.Dockerfile -t ghcr.io/mityasmirnov/protrider:1f5ded2 docker
 
 nextflow run . -profile docker \

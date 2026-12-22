@@ -106,7 +106,7 @@ The same stages are available as CLI subcommands: `sparkprot read | matrix | det
 
 ## Benchmarks
 
-There is no public benchmark yet. [docs/vignette.md](docs/vignette.md) shows what each step gives on the public test data.
+Aggregation level (10-plex TMT fibroblast cohort of the proteomics paper, summarised results only): keying the matrix by gene, transcript, protein or protein group finds the causal protein of solved cases equally often; UniProt accessions lose 4 of 60 quantified causal genes. Gene is therefore the default. Figure, setup and numbers: [docs/benchmarks](docs/benchmarks/README.md). [docs/vignette.md](docs/vignette.md) shows what each step gives on the public test data.
 
 ## Citation
 

@@ -3,7 +3,6 @@ process SPARKPROT_CALLFLAGS {
     label 'process_low'
 
     conda "${moduleDir}/environment.yml"
-    // ponytail: image built locally from docker/Dockerfile until it is published to a registry
     container "ghcr.io/mityasmirnov/sparkprot:0.3.0dev"
 
     input:
