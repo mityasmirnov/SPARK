@@ -2,7 +2,7 @@
 
 Channel -> sample through the sample sheet:
 MaxQuant column "Reporter intensity corrected <channel> <run_label>" (or "... <channel>" when the search has one unnamed experiment).
-Member proteins are parsed from GENCODE-style FASTA headers (ENSP|ENST|ENSG|...); UniProt FASTAs go through ids.py.
+Member proteins are parsed from GENCODE-style FASTA headers (ENSP|ENST|ENSG|...); searches against a UniProt FASTA are not supported here yet.
 """
 from __future__ import annotations
 

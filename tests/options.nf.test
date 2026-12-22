@@ -1,0 +1,64 @@
+nextflow_pipeline {
+
+    name "Test pipeline with every optional step"
+    script "../main.nf"
+    tag "pipeline"
+
+    // wiring only (stub): two searches with peptides, every optional step switched on
+    test("all options, one cohort (--merge_searches) - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                def sheet = new File("$launchDir/options_samplesheet.csv")
+                sheet.text = new File("$projectDir/tests/data/options_stub/samplesheet.csv").text.replace("PROJECT", "$projectDir")
+                input              = sheet.path
+                outdir             = "$outputDir"
+                merge_searches     = true
+                mixfit             = true
+                limma_outliers     = true
+                impute             = "mindet"
+                batch_correction   = "bridge_rowshift"
+                complex_membership = "$projectDir/tests/data/complexcalls_synth/membership.tsv"
+                gene_to_pathway    = "$projectDir/tests/data/complexcalls_synth/gene_to_pathway.tsv"
+                mito_groups        = "$projectDir/tests/data/complexes_synth/mito_groups.tsv"
+                gene_sets          = "$projectDir/tests/data/enrichment_synth/sets.gmt"
+                contrasts          = "$projectDir/tests/data/de_synth/contrasts.csv"
+            }
+        }
+
+        then {
+            def ran = workflow.trace.succeeded().collect { it.name.tokenize(':')[-1] }.sort()
+            assert workflow.success
+            assertAll(
+                { assert snapshot(ran).match() }
+            )
+        }
+    }
+
+    test("two searches, each on its own - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                def sheet = new File("$launchDir/options_samplesheet.csv")
+                sheet.text = new File("$projectDir/tests/data/options_stub/samplesheet.csv").text.replace("PROJECT", "$projectDir")
+                input              = sheet.path
+                outdir             = "$outputDir"
+                mixfit             = true
+                complex_membership = "$projectDir/tests/data/complexcalls_synth/membership.tsv"
+                gene_sets          = "$projectDir/tests/data/enrichment_synth/sets.gmt"
+            }
+        }
+
+        then {
+            def ran = workflow.trace.succeeded().collect { it.name.tokenize(':')[-1] }.sort()
+            assert workflow.success
+            assertAll(
+                { assert snapshot(ran).match() }
+            )
+        }
+    }
+}

@@ -45,6 +45,8 @@ def knn(L, k=10):
 def svd(L, rank=30, iters=40):
     from sklearn.utils.extmath import randomized_svd
     M = np.isnan(L); X = np.where(M, np.nanmean(L, axis=1, keepdims=True), L)
+    if L.shape[1] < 60:                                  # rank n - 1 reproduces the start values (the gene means)
+        rank = min(rank, max(1, L.shape[1] // 8))
     rank = min(rank, min(L.shape) - 1)
     for _ in range(iters):
         mu = X.mean(axis=1, keepdims=True)
@@ -57,6 +59,8 @@ def missforest(L, n_pc=40, sweeps=2, jobs=4, seed=11):
     from joblib import Parallel, delayed
     from sklearn.ensemble import RandomForestRegressor
     from sklearn.utils.extmath import randomized_svd
+    if L.shape[1] < 30:
+        raise ValueError("missforest needs at least 30 samples (use mindet, qrilc or knn)")
     M = np.isnan(L); X = np.where(M, np.nanmean(L, axis=1, keepdims=True), L)
     with_na = np.where(M.any(axis=1))[0]; n_pc = min(n_pc, min(L.shape) - 1)
 

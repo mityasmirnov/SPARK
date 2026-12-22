@@ -20,10 +20,9 @@
                     "format": "file-path",
                     "exists": true,
                     "schema": "assets/schema_input.json",
-                    "mimetype": "text/csv",
-                    "pattern": "^\\S+\\.csv$",
-                    "description": "Path to comma-separated file containing information about the samples in the experiment.",
-                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Path to the sample sheet (comma- or tab-separated), one row per sample.",
+                    "help_text": "The columns are described in docs/usage.md; sample_id, search_id, search and channel are required.",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "outdir": {
@@ -40,7 +39,7 @@
                 "merge_searches": {
                     "type": "boolean",
                     "description": "Merge all searches of the sample sheet into one cohort before the callers.",
-                    "help_text": "A sample takes its values from the first search (in sheet order) that carries it; ppm and copies are merged the same way and the common scale is recomputed over the cohort. All later steps run once on the cohort (outputs named cohort.*). Off by default: different tissues or external reports must not be pooled.",
+                    "help_text": "Every sample is listed once, with the search its values come from; ppm and copies are merged the same way and the common scale is recomputed over the cohort. All later steps run once on the cohort (outputs named cohort.*). Off by default: different tissues or external reports must not be pooled.",
                     "fa_icon": "fas fa-object-group"
                 }
             }
@@ -160,7 +159,7 @@
                 },
                 "mixfit": {
                     "type": "boolean",
-                    "description": "Also run MixFit, a mix-aware outlier caller without an autoencoder (mix effect from the mix's other samples and bridge replicates).",
+                    "description": "Also run MixFit: a mix-aware z without an autoencoder (mix effect from the mix's other samples and bridge replicates), the input of the complex calls.",
                     "help_text": "Needs a `mix` column in the sample sheet; bridge replicates are marked with `is_bridge`. Writes results/sparkprot/<search>.mixfit_summary.csv in the PROTRIDER summary columns. Options via ext.args: --mode, --pca-k (default 100), --padj (default 0.1).",
                     "fa_icon": "fas fa-layer-group"
                 },
@@ -182,7 +181,7 @@
                         "missforest"
                     ],
                     "description": "Impute missing values of the PROTRIDER input (off by default).",
-                    "help_text": "Only the PROTRIDER input is imputed; MixFit, limma, QC and the missing-value flags use the measured values. Imputed values are not measurements: missing-value flags are the default readout of missing proteins. Genes detected in fewer than 30 % of samples are dropped (ext.args --floor).",
+                    "help_text": "Only the PROTRIDER input is imputed; MixFit, limma, QC and the missing-value flags use the measured values. Imputed values are not measurements: missing-value flags are the default readout of missing proteins. `missforest` needs at least 30 samples. Genes detected in fewer than 30 % of samples are dropped (ext.args --floor).",
                     "fa_icon": "fas fa-fill-drip"
                 },
                 "batch_correction": {

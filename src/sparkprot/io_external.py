@@ -22,7 +22,7 @@ import pandas as pd
 
 from .schema import Search
 
-_CON = re.compile(r"CON__|contam", re.I)
+_CON = re.compile(r"CON__|contam|cRAP-|\bcont_", re.I)      # MaxQuant, and the tags of the common DIA contaminant FASTAs
 _REV = re.compile(r"REV__|rev_", re.I)
 
 
@@ -44,9 +44,9 @@ def _finish(groups: pd.DataFrame, X: pd.DataFrame, meta: dict, imputed: bool) ->
 
 
 def read_spectronaut_wide(path, quant_suffix=("PG.MS2Quantity", "PG.Quantity"), imputed: bool = False) -> Search:
-    d = pd.read_csv(path, sep=None, engine="python") if str(path).endswith((".tsv", ".txt", ".xls")) else pd.read_csv(path, low_memory=False)
+    d = pd.read_csv(path, sep=None, engine="python") if str(path).removesuffix(".gz").endswith((".tsv", ".txt", ".xls")) else pd.read_csv(path, low_memory=False)
     d.columns = [re.sub(r"^[A-Z]: ", "", c) for c in d.columns]  # 'T: PG.Genes' -> 'PG.Genes'
-    qc = [c for c in d.columns if c.endswith(tuple(quant_suffix))]
+    qc = next((q for x in quant_suffix if (q := [c for c in d.columns if c.endswith(x)])), [])      # a report may hold several quantities: the first one listed
     if not qc:
         raise ValueError(f"{path}: no run quantity columns ({quant_suffix})")
     runs = [re.sub(r"^\W*\[?\d+\]\s*", "", c).split(".raw")[0].split(".PG.")[0] for c in qc]  # "[12] run.raw.PG.Quantity" -> "run"
@@ -82,6 +82,8 @@ def read_maxquant_lfq(path, imputed: bool = False) -> Search:
     if not lc:
         raise ValueError(f"{path}: no 'LFQ intensity' columns")
     flag = lambda c: d[c].astype(str).eq("+") if c in d else pd.Series(False, index=d.index)  # noqa: E731
+    if "Gene names" not in d and "Fasta headers" in d:      # UniProt headers carry the symbol as GN=
+        d["Gene names"] = d["Fasta headers"].fillna("").astype(str).str.findall(r"\bGN=([^\s;]+)").str.join(";")
     groups = pd.DataFrame({"group_id": d["id"].astype(str) if "id" in d else d["Protein IDs"].astype(str),
                            "protein_ids": d.get("Majority protein IDs", d["Protein IDs"]).astype(str),
                            "genes": d.get("Gene names", pd.Series([""] * len(d))).fillna("").astype(str),
@@ -117,5 +119,7 @@ def lead_gene(search: Search) -> pd.Series:
 def gene_matrix_by_symbol(search: Search) -> pd.DataFrame:
     """Genes x runs: groups summed by lead gene symbol (groups without a gene are dropped). Map symbols to Ensembl with sparkprot.ids when needed."""
     g = lead_gene(search)
+    if g.eq("").all():
+        raise ValueError(f"no protein group of {search.meta.get('source', 'the report')} has a gene symbol: export the gene column (Genes / PG.Genes / Gene names)")
     X = search.X[g.to_numpy() != ""]
     return X.groupby(g[g != ""].to_numpy()).sum(min_count=1)

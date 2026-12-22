@@ -73,16 +73,17 @@ def combine(P: pd.DataFrame, Z: pd.DataFrame):
     return order, pm, ps, zz, nn
 
 
-def peptide_calls(summary: pd.DataFrame, sheet: pd.DataFrame, padj_cutoff: float = 0.1, batch_column: str = "mix", dof: pd.Series | None = None):
+def peptide_calls(summary: pd.DataFrame, sheet: pd.DataFrame, padj_cutoff: float = 0.1, batch_column: str = "mix", dof: pd.Series | None = None,
+                  method: str = "by", sided: str = "two-sided"):
     """PROTRIDER summary on the peptide matrix -> (gene table in PROTRIDER summary columns, peptide detail, qc). Centring as for genes (call_flags)."""
     t, batch = summary, batch_of(summary, sheet, batch_column)
     if batch.notna().any():
-        t, _ = centre_on_batch(summary, batch, padj_cutoff, dof)
+        t, _ = centre_on_batch(summary, batch, padj_cutoff, dof, method, sided)
     Zc, P = (t.pivot_table(index="sampleID", columns="proteinID", values=c, aggfunc="first") for c in ("PROTEIN_ZSCORE", "PROTEIN_PVALUE"))
     detail = t.loc[t.PROTEIN_PVALUE.notna(), ["sampleID", "proteinID", "PROTEIN_ZSCORE", "PROTEIN_PVALUE", "PROTEIN_PADJ"]].rename(
         columns={"proteinID": "peptide", "PROTEIN_ZSCORE": "PEPTIDE_ZSCORE_CENTRED", "PROTEIN_PVALUE": "PEPTIDE_PVALUE", "PROTEIN_PADJ": "PEPTIDE_PADJ"}).reset_index(drop=True)
     genes, _pm, ps, zz, nn = combine(P, Zc)
-    As = np.vstack([adjust(r, "by") for r in ps])
+    As = np.vstack([adjust(r, method) for r in ps])
     S = len(Zc.index)
     g = pd.DataFrame({"sampleID": np.repeat(Zc.index, len(genes)), "proteinID": np.tile(np.asarray(genes), S), "PROTEIN_ZSCORE": zz.ravel(),
                       "PROTEIN_PVALUE": ps.ravel(), "PROTEIN_PADJ": As.ravel(), "n_peptides_tested": nn.ravel()})

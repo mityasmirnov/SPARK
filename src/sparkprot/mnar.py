@@ -15,14 +15,14 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from .schema import label
+
 MIN_MATES, MATE_SHARE, COHORT_SHARE, FOLD = 3, 1.0, 0.9, 4.0
 
 
 def classify(M: pd.DataFrame, samples: pd.DataFrame, mate_share: float = MATE_SHARE, cohort_share: float = COHORT_SHARE, fold: float = FOLD) -> pd.DataFrame:
     """M = genes x samples intensity (NaN = not detected). Long table: gene, sample_id, mnar_class, mnar_flag, mnar_reason."""
-    s = samples.set_index("sample_id").reindex(M.columns)
-    mix = s["mix"].astype(str).to_numpy()
-    fam = s["family"].astype(str).to_numpy() if "family" in s else np.array([f"_{i}" for i in range(len(s))])
+    mix, fam = (label(samples, c, M.columns, own=True).to_numpy() for c in ("mix", "family"))
     D = M.notna().to_numpy()
     X = np.log2(M.to_numpy(float))
     Xc = X - np.nanmedian(X, axis=0)[None, :]

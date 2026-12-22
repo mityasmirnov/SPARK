@@ -13,10 +13,11 @@ nextflow_process {
             process {
                 """
                 def d = "${projectDir}/tests/data/tables_synth"
-                input[0] = [ [ id:"synth" ], file("\$d/protrider_summary.csv", checkIfExists: true), file("\$d/fit_parameters.csv", checkIfExists: true) ]
+                input[0] = [ [ id:"synth" ], file("\$d/protrider_summary.csv", checkIfExists: true), file("\$d/fit_parameters.csv", checkIfExists: true) , [] ]
                 input[1] = file("\$d/samplesheet.csv", checkIfExists: true)
                 input[2] = true
                 input[3] = "mix"
+                input[4] = file("${projectDir}/assets/protrider_config.yml", checkIfExists: true)
                 """
             }
         }
@@ -36,10 +37,11 @@ nextflow_process {
             process {
                 """
                 def d = "${projectDir}/tests/data/tables_synth"
-                input[0] = [ [ id:"synth" ], file("\$d/protrider_summary.csv", checkIfExists: true), file("\$d/fit_parameters.csv", checkIfExists: true) ]
+                input[0] = [ [ id:"synth" ], file("\$d/protrider_summary.csv", checkIfExists: true), file("\$d/fit_parameters.csv", checkIfExists: true) , [] ]
                 input[1] = file("\$d/samplesheet.csv", checkIfExists: true)
                 input[2] = true
                 input[3] = "mix"
+                input[4] = file("${projectDir}/assets/protrider_config.yml", checkIfExists: true)
                 """
             }
         }

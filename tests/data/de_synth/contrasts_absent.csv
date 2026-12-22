@@ -1,0 +1,2 @@
+contrast_id,variable,reference,target,covariates
+other_groups,condition,not_here,patient,

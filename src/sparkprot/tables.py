@@ -57,14 +57,18 @@ def full_table(detection: pd.DataFrame, mnar: pd.DataFrame, summary: pd.DataFram
     if gene_meta is not None:
         g = gene_meta.reset_index() if "gene" not in gene_meta else gene_meta
         g = g.assign(gene=g.gene.astype(str))
-        amb = g["isoform_ambiguous"].astype(str).str.upper().eq("TRUE") if "isoform_ambiguous" in g else pd.Series(False, index=g.index)
-        g = g.assign(protein_qc_low=amb | (pd.to_numeric(g.get("n_groups", 1), errors="coerce").fillna(1) > 1))
+        # a merged cohort lists the value of every search ("False;True", "1;2"): low quality in one search is enough
+        amb = g["isoform_ambiguous"].astype(str).str.upper().str.contains("TRUE") if "isoform_ambiguous" in g else pd.Series(False, index=g.index)
+        n = g["n_groups"].astype(str).str.split(";").map(lambda v: max(pd.to_numeric(pd.Series(v), errors="coerce").fillna(1))) if "n_groups" in g else 1
+        g = g.assign(protein_qc_low=amb | (n > 1))
         t = t.merge(g[["gene", "protein_qc_low"] + [c for c in ("group_ids", "n_groups", "isoform_ambiguous", "gene_assignment_rule") if c in g]], on="gene", how="left")
     if qc is not None:
         q = qc[["sample_id", "qc_status", "qc_reasons"]].rename(columns={"qc_status": "sample_qc", "qc_reasons": "sample_qc_reasons"})
         t = t.merge(q.assign(sample_id=q.sample_id.astype(str)), on="sample_id", how="left")
     if detect is not None:
-        t = t.merge(detect.rename(columns={"ensembl_gene_id": "gene"})[["gene"] + [c for c in detect.columns if c.startswith("detect_p")]], on="gene", how="left")
+        dc = [c for c in detect.columns if c.startswith("detect_p")]
+        t = t.merge(detect.rename(columns={"ensembl_gene_id": "gene"})[["gene", *dc]], on="gene", how="left")
+        t.loc[t.z.isna(), dc] = np.nan                       # not tested in this sample: nothing could have been called
     sh = sheet.set_index("sample_id")
     for c in CONTEXT:
         if c in sh:
@@ -77,10 +81,11 @@ def _xofn(x, n):
 
 
 def clinical_table(t: pd.DataFrame) -> pd.DataFrame:
+    none = pd.Series(np.nan, index=t.index)
     c = pd.DataFrame({"sample_id": t.sample_id, "gene": t.gene, "caller": t.caller, "z": t.z.round(2), "fc_pct": t.fc_pct.round(1),
                       "p": t.p, "padj": t.padj, "call_level": t.call_level,
                       "rank_in_sample": _xofn(t.rank_in_sample, t.n_in_sample), "rank_in_gene": _xofn(t.rank_in_gene, t.n_in_gene),
-                      "detected_here": t.detected, "detected_in_mix": _xofn(t.get("n_detected_mix"), t.get("n_samples_mix")),
+                      "detected_here": t.detected, "detected_in_mix": _xofn(t.get("n_detected_mix", none), t.get("n_samples_mix", none)),
                       "detected_overall": _xofn(t.n_detected, t.n_samples), "mnar_flag": t.get("mnar_flag"), "mnar_reason": t.get("mnar_reason")})
     for col in ("ppm", "abundance_class", "copies_per_cell", "copies_per_cell_common", "call_stable", "mixmate_shared", "sample_qc", "protein_qc_low",
                 "detect_p50", "detect_p75"):

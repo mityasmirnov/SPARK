@@ -10,8 +10,14 @@ from pathlib import Path
 import pandas as pd
 
 
+def read_summary(path) -> pd.DataFrame:
+    """A caller summary. Ids stay text: 0001 is not 1."""
+    ids = {c: str for c in ("sampleID", "SAMPLE_ID", "proteinID", "geneID")}
+    return pd.read_csv(path, sep="," if str(path).endswith((".csv", ".csv.gz")) else "\t", low_memory=False, dtype=ids)
+
+
 def _calls(path) -> pd.Series:
-    t = pd.read_csv(path, low_memory=False)
+    t = read_summary(path)
     s = t.rename(columns={"SAMPLE_ID": "sampleID"})
     o = s["PROTEIN_outlier"].astype(str).str.upper().eq("TRUE")
     return o.groupby(s["sampleID"].astype(str)).sum()
@@ -20,7 +26,7 @@ def _calls(path) -> pd.Series:
 def calls_table(summaries: dict[str, str]) -> pd.DataFrame:
     T = pd.DataFrame({name: _calls(p) for name, p in summaries.items()}).fillna(0).astype(int)
     if "PROTRIDER" in summaries and "mixmate_shared" in pd.read_csv(summaries["PROTRIDER"], nrows=0):
-        f = pd.read_csv(summaries["PROTRIDER"], low_memory=False)
+        f = read_summary(summaries["PROTRIDER"])
         call = f["PROTEIN_outlier"].astype(str).str.upper().eq("TRUE")
         sh = f["mixmate_shared"].astype(str).str.upper().eq("TRUE") & call
         T["PROTRIDER calls shared with mix-mates"] = sh.groupby(f["sampleID"].astype(str)).sum().reindex(T.index).fillna(0).astype(int)

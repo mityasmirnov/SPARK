@@ -18,6 +18,7 @@ from ._nulls import parse_float_or_null, parse_optional_str
 PATHWAY_L1_RULES: dict[str, tuple[str, ...]] = {
     "OxPhos": (
         r"^Complex [IVX]+",
+        r"^C(I|II|III|IV|V) (subunits|assembly)",
         r"^Respirasome",
         r"^Coenzyme Q",
         r"^Cytochrome c",
@@ -52,6 +53,8 @@ PATHWAY_L1_RULES: dict[str, tuple[str, ...]] = {
         r"^Branched-chain",
         r"^Ketone",
         r"^Gluconeogenesis",
+        r"metabolism$",
+        r"^Metals and cofactors",
     ),
     "Protein homeostasis": (
         r"^Protein import",

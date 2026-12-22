@@ -42,9 +42,12 @@ workflow CALLERS {
     // peptide-level outliers: PROTRIDER on gene-unique peptides, mix-centred z, Simes per gene
     SPARKPROT_BATCH_PEPTIDES(ch_peptide_matrix, ch_sheet, 'none', params.batch_column)
     PROTRIDER_FIT_PEPTIDES(SPARKPROT_BATCH_PEPTIDES.out.matrix, ch_config)
-    SPARKPROT_PEPTIDECALLS(PROTRIDER_FIT_PEPTIDES.out.summary.join(PROTRIDER_FIT_PEPTIDES.out.fit_parameters), ch_sheet, params.batch_column)
+    SPARKPROT_PEPTIDECALLS(PROTRIDER_FIT_PEPTIDES.out.summary.join(PROTRIDER_FIT_PEPTIDES.out.fit_parameters), ch_sheet, params.batch_column, ch_config)
     // the PROTRIDER calls every later step reads: z centred on the batch median (mix_median_z), p / padj / calls recomputed, mix-mate and stability flags
-    SPARKPROT_CALLFLAGS(PROTRIDER_FIT.out.summary.join(PROTRIDER_FIT.out.fit_parameters), ch_sheet, params.batch_correction == 'mix_median_z', params.batch_column)
+    def ch_fit = PROTRIDER_FIT.out.summary.join(PROTRIDER_FIT.out.fit_parameters)
+    // imputed cells help the fit but are never called
+    def ch_calls_in = params.impute != 'none' ? ch_fit.join(ch_matrix) : ch_fit.map { meta, summary, fit -> [ meta, summary, fit, [] ] }
+    SPARKPROT_CALLFLAGS(ch_calls_in, ch_sheet, params.batch_correction == 'mix_median_z', params.batch_column, ch_config)
 
     emit:
     protrider = SPARKPROT_CALLFLAGS.out.calls

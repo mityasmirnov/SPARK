@@ -21,7 +21,7 @@ Available now (modules with tests):
 - checks every proteome (fail / warn labels: proteins, mix correlation, missingness, shifts, outlier burden, sex from chrY proteins);
 - reports coverage per plex and how many proteins stay analysable with fewer samples;
 - computes molar ppm (iBAQ) and copies per cell (histone proteomic ruler), also on one common scale for all runs (TMT searches);
-- calls protein outliers with [PROTRIDER](https://github.com/mityasmirnov/PROTRIDER) (pinned fork; z centred on the TMT mix before calling), and optionally with MixFit (mix-aware, no autoencoder) and limma (each sample against the rest, as in our proteomics paper);
+- calls protein outliers with [PROTRIDER](https://github.com/mityasmirnov/PROTRIDER) (pinned fork; z centred on the TMT mix before calling), and optionally with limma (each sample against the rest, as in our proteomics paper) or MixFit (mix-aware z, made for the complex calls);
 - calls peptide-level outliers (optional, with MaxQuant `peptides.txt`: gene-unique peptides, mix-centred, Simes per gene);
 - calls protein complexes on MixFit z with a calibrated cohort null, and scores pathway mitotypes (optional, with your membership tables);
 - runs gene-set enrichment: ORA of each sample's outliers and preranked GSEA with fgsea (optional, with your GMT);

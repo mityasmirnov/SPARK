@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import pandas as pd
 
+from .schema import label
+
 TIERS = (0.3, 0.5, 0.7)
 
 
@@ -24,20 +26,20 @@ def by_group(M: pd.DataFrame, group: pd.Series) -> tuple[pd.DataFrame, pd.DataFr
     """Per (gene, sample): detected count and size of the sample's group (mix or plex), the sample itself included."""
     g = group.reindex(M.columns)
     d = M.notna().astype(int)
-    n_det = d.T.groupby(g.to_numpy()).transform("sum").T
+    n_det = d.T.groupby(g.to_numpy()).transform("sum").T                 # samples without a label belong to no group: missing
     n_tot = pd.DataFrame(g.map(g.value_counts()).to_numpy()[None, :].repeat(len(M), 0), index=M.index, columns=M.columns)
     return n_det, n_tot
 
 
 def cell_table(M: pd.DataFrame, samples: pd.DataFrame) -> pd.DataFrame:
     """Long table, one row per (gene, sample): detected, x of n in the mix, plex (if given) and cohort."""
-    s = samples.set_index("sample_id")
-    out = M.notna().rename_axis(index="gene", columns="sample_id").stack().rename("detected").to_frame()
+    out = M.notna().rename_axis(index="gene", columns="sample_id").stack(future_stack=True).rename("detected").to_frame()
     for key in ("mix", "plex"):
-        if key in s and s[key].notna().any():
-            nd, nt = by_group(M, s[key].astype(str))
-            out[f"n_detected_{key}"] = nd.stack().to_numpy()
-            out[f"n_samples_{key}"] = nt.stack().to_numpy()
+        g = label(samples, key, M.columns)
+        if g.notna().any():
+            nd, nt = by_group(M, g)
+            out[f"n_detected_{key}"] = nd.stack(future_stack=True).to_numpy()
+            out[f"n_samples_{key}"] = nt.stack(future_stack=True).to_numpy()
     t = tiers(M)
     out = out.join(t, on="gene")
     return out.reset_index()

@@ -1,0 +1,9 @@
+sample_id,search_id,search,run_label,channel,mix,plex,is_bridge,exclude,condition,peptides
+T1,s1,PROJECT/tests/data/paper_tmt10/proteinGroups.txt.gz,run_s1,1,mix_s1,10,false,false,b,PROJECT/tests/data/peptides_synth/peptides.txt.gz
+T2,s1,PROJECT/tests/data/paper_tmt10/proteinGroups.txt.gz,run_s1,2,mix_s1,10,false,false,a,PROJECT/tests/data/peptides_synth/peptides.txt.gz
+T3,s1,PROJECT/tests/data/paper_tmt10/proteinGroups.txt.gz,run_s1,3,mix_s1,10,false,true,b,PROJECT/tests/data/peptides_synth/peptides.txt.gz
+T4,s1,PROJECT/tests/data/paper_tmt10/proteinGroups.txt.gz,run_s1,4,mix_s1,10,true,false,a,PROJECT/tests/data/peptides_synth/peptides.txt.gz
+T5,s2,PROJECT/tests/data/paper_tmt10/proteinGroups.txt.gz,run_s2,1,mix_s2,10,false,false,b,PROJECT/tests/data/peptides_synth/peptides.txt.gz
+T6,s2,PROJECT/tests/data/paper_tmt10/proteinGroups.txt.gz,run_s2,2,mix_s2,10,false,false,a,PROJECT/tests/data/peptides_synth/peptides.txt.gz
+T7,s2,PROJECT/tests/data/paper_tmt10/proteinGroups.txt.gz,run_s2,3,mix_s2,10,false,false,b,PROJECT/tests/data/peptides_synth/peptides.txt.gz
+T8,s2,PROJECT/tests/data/paper_tmt10/proteinGroups.txt.gz,run_s2,4,mix_s2,10,true,false,a,PROJECT/tests/data/peptides_synth/peptides.txt.gz

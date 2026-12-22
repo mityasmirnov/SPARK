@@ -84,7 +84,8 @@ workflow PIPELINE_INITIALISATION {
     //
 
     // one entry per search file; the modules read the sample rows of that search from the sheet itself
-    def rows = samplesheetToList(input, "${projectDir}/assets/schema_input.json")
+    // (a search whose samples are all excluded is left out)
+    def rows = samplesheetToList(input, "${projectDir}/assets/schema_input.json").findAll { meta, search -> !meta.exclude }
     channel
         .fromList(rows)
         .map { meta, search -> [ [ id: meta.id ], search ] }

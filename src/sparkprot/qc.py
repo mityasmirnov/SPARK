@@ -15,6 +15,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from .schema import label
+
 YGENES = {"ENSG00000129824": "RPS4Y1", "ENSG00000067048": "DDX3Y", "ENSG00000198692": "EIF1AY", "ENSG00000012817": "KDM5D",
           "ENSG00000183878": "UTY", "ENSG00000114374": "USP9Y", "ENSG00000067646": "ZFY", "ENSG00000165246": "NLGN4Y"}
 FAIL = ["proteins", "corr_mix", "sex", "identity"]
@@ -64,10 +66,11 @@ def metrics(X: pd.DataFrame, sheet: pd.DataFrame, summary: pd.DataFrame | None =
     X = X.copy(); X.index = X.index.astype(str).str.replace(r"\..*$", "", regex=True)
     s = sheet.set_index("sample_id")
     X = X[[c for c in X.columns if c in s.index]]
+    mix = label(sheet, "mix", X.columns).fillna("no mix")                  # samples without a mix are compared with each other
     Q = X.fillna(0) > 0
     L = np.log2(X.where(Q))
     t = pd.DataFrame(index=X.columns); t.index.name = "sample_id"
-    t["experiment"] = s["mix"].reindex(t.index).astype(str)
+    t["experiment"] = mix
     t["plex"] = s["plex"].reindex(t.index) if "plex" in s else np.nan
     t["sex_recorded"] = s["sex"].reindex(t.index).astype(str).str.lower() if "sex" in s else np.nan
     t["reference_channel"] = s["is_bridge"].reindex(t.index).fillna(False).astype(bool) if "is_bridge" in s else False
@@ -89,7 +92,9 @@ def metrics(X: pd.DataFrame, sheet: pd.DataFrame, summary: pd.DataFrame | None =
             if rr:
                 cr[i] = R[i].corr(Lc[rr].median(1).rank())
     t["corr_mix"] = pd.Series(cm, dtype=float); t["corr_reference"] = pd.Series(cr, dtype=float)
-    t["msms_id_rate"] = t.experiment.map(msms.set_index("experiment").msms_id_rate) if msms is not None else np.nan
+    # MaxQuant names its experiments as the sheet's run_label (older sheets: as the mix)
+    rate = msms.set_index("experiment").msms_id_rate if msms is not None else pd.Series(dtype=float)
+    t["msms_id_rate"] = label(sheet, "run_label", t.index).map(rate).astype(float).fillna(t.experiment.map(rate))
     if summary is not None:
         u = summary.rename(columns={"sampleID": "sample", "SAMPLE_ID": "sample"})
         padj = pd.to_numeric(u.get("PROTEIN_PADJ"), errors="coerce"); z = pd.to_numeric(u.get("PROTEIN_ZSCORE"), errors="coerce")
@@ -103,11 +108,17 @@ def metrics(X: pd.DataFrame, sheet: pd.DataFrame, summary: pd.DataFrame | None =
     if y:
         Ly = L.loc[y].sub(t.median_log2, axis=1)
         mx = Ly.T.groupby(t.experiment).max().T
-        ref = mx.median(1)
+        # the male level: from the mixes with a recorded male when sexes are recorded (without one it is unknown), else from all mixes
+        male = t.experiment[t.sex_recorded == "male"].unique() if t.sex_recorded.isin(["male", "female"]).any() else mx.columns
+        ref = mx[list(male)].median(1)
         rel = [Ly[list(ids)].sub(mx[e].where(mx[e] >= ref - 2, ref), axis=0) for e, ids in t.groupby("experiment").groups.items()]
         t["chrY_score"] = pd.concat(rel, axis=1).median().reindex(t.index)
         t["sex_expr"] = np.select([t.chrY_score >= -1.5, t.chrY_score <= -2.5], ["male", "female"], "ambiguous")
+        # label-free: a female has no chrY value at all, where most males of the batch have at least two proteins
+        seen = Ly.notna(); usual = pd.DataFrame({e: seen.loc[:, (t.experiment == e) & (t.sex_expr == "male")].mean(axis=1) >= 0.5 for e in t.experiment.unique()})
+        none = ~seen.any() & t.experiment.map(usual.sum() >= 2)
         t.loc[t.chrY_score.isna(), "sex_expr"] = np.nan
+        t.loc[none, "sex_expr"] = np.where(t.sex_recorded[none] == "male", "ambiguous", "female")   # no value may also be low depth: never a fail
     else:
         t["chrY_score"] = np.nan; t["sex_expr"] = np.nan
     t["identity_call"] = identity.set_index("sample_id").identity_call.reindex(t.index) if identity is not None else np.nan

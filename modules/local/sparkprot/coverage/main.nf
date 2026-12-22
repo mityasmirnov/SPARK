@@ -14,7 +14,7 @@ process SPARKPROT_COVERAGE {
     tuple val(meta), path("${prefix}.coverage_levels.tsv")   , emit: levels
     tuple val(meta), path("${prefix}.missing_mechanism.tsv") , emit: mechanism
     tuple val(meta), path("${prefix}.detection_curve.tsv")   , emit: curve
-    path "${prefix}.coverage_*_mqc.tsv"                     , emit: mqc
+    path "${prefix}.coverage_*_mqc.{tsv,yaml}"              , emit: mqc
     tuple val("${task.process}"), val("sparkprot"), eval("sparkprot --version"), topic: versions, emit: versions_sparkprot
 
     script:
@@ -28,6 +28,6 @@ process SPARKPROT_COVERAGE {
     stub:
     prefix = task.ext.prefix ?: "${meta.id}"
     """
-    touch ${prefix}.coverage_levels.tsv ${prefix}.missing_mechanism.tsv ${prefix}.detection_curve.tsv ${prefix}.coverage_curve_mqc.tsv ${prefix}.coverage_levels_mqc.tsv
+    touch ${prefix}.coverage_levels.tsv ${prefix}.missing_mechanism.tsv ${prefix}.detection_curve.tsv ${prefix}.coverage_curve_mqc.yaml ${prefix}.coverage_levels_mqc.tsv
     """
 }

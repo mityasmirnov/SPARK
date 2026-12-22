@@ -7,11 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Changed`
 
+- Complex calls are about 12 times faster (same results).
 - The default PROTRIDER null is Gaussian (`assets/protrider_config.yml`; it was Student-t in v0.2.0).
 - `--batch_correction mix_median_z` (default) now centres z and log2 fold change on the batch median and recomputes p, adjusted p and the calls; every later step reads these calls (`<search_id>.protrider_calls.csv`). A gene measured in fewer than 5 samples of the batch is not centred; a Student-t fit keeps its per-protein degrees of freedom.
 
 ### `Fixed`
 
+- Sample sheet: blanks are stripped and empty entries are missing values in every step; the `mix` column is optional, as documented; numeric and zero-padded sample ids keep their results; TSV sheets and an empty `run_label` are accepted; a sample that is not in its search file stops the run with its name.
+- MixFit: a strong loss keeps its size in `PROTEIN_ZSCORE` (complex calls use `PROTEIN_ZSCORE_CAPPED`); a sample alone in its mix is corrected with the bridge or gets no z, instead of thousands of calls; a few bridges no longer switch the mix correction off.
+- limma, each sample against the rest: samples without a mix label no longer join the last mix; a blank channel no longer empties the table.
+- `outlier_threshold`, `pval_adj` and `pval_sided` of the PROTRIDER config apply to the recomputed calls.
+- Group comparison (`--contrasts`): sample loading is removed first; a contrast without testable proteins is skipped instead of stopping the run.
+- `bridge_rowshift`: mixes without a bridge go to the level of the bridged ones.
+- Proteome QC: females are no longer predicted male in cohorts with few or no males; label-free samples without chrY proteins are predicted female or marked ambiguous.
+- Complex calls: `N_subunits` is used; the single-member flag also works for gains; a warning when the cohort is too small for the default rule.
+- Result tables: the low-quality flag of a gene survives `--merge_searches`; detectability only where the protein was tested.
+- Input: TMT searches without iBAQ columns run (ppm empty); clear messages for UniProt FASTAs and reports without gene symbols; contaminants tagged `cRAP-` / `Cont_` are removed; MaxQuant LFQ symbols are read from the FASTA headers.
+- `--impute svd` in small cohorts no longer returns the gene means; `missforest` stops below 30 samples.
+- `--impute`: imputed cells are never called; a protein without a measured value in a sample has no z there.
+- `--merge_searches` stops when two mixes carry the same label, or when the searches use different gene keys. A search whose samples are all excluded is left out.
+- `report_all: False` in the PROTRIDER config no longer hides the tested proteins from the later steps.
+- Copies per cell: each protein group counts with its own molecular weight (it was the weight of the gene's largest group).
+- QC: MaxQuant's identification rate is matched by `run_label`; Spectronaut reports with several quantities are read.
+- MultiQC: the curve of analysable proteins has the number of samples as its x axis, and several searches no longer overwrite each other.
 - `exclude` in the sample sheet now leaves the sample out of every step, as documented; before, only MixFit and limma honoured it and PROTRIDER fitted the sample.
 - PROTRIDER gets one reference channel (`is_bridge` / `is_pool`), the best covered one, instead of one per mix: many copies of one sample were learned as normal. The input of the fit is written to `<search_id>.protrider_input.parquet`.
 - MixFit drops rarely detected proteins (below 70 % of the samples, was 30 %) before it centres the samples.
@@ -21,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Added`
 
+- A stub test of the pipeline with every optional step, for one merged cohort and for separate searches.
 - QC of external label-free / DIA reports (`sparkprot qc-external`): summary, imputed-export check, technical-replicate CV, replicate matching.
 - Coverage per plex / run block and proteins analysable versus the number of samples (module `SPARKPROT_COVERAGE`, d70 / d50 / d30; MultiQC line plot and table); missing-value mechanism (mix-wide / channel-specific).
 - `--merge_searches`: all searches of a sheet become one cohort (first search in sheet order wins per sample; ppm / copies merged the same way, common scale over the cohort); every later step runs once (outputs `cohort.*`). ppm and copies are now computed in INGEST.

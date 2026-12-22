@@ -4,7 +4,7 @@
                                (Schwanhaeusser 2011; a share, not a mass)
   histone_signal(search, sym)  H_j = summed reporter intensity of the protein groups whose lead gene is a core histone (H2A / H2B / H3 / H4 families),
                                at protein-group level because histone peptides are shared across paralogs
-  copies_per_cell(...)         proteomic ruler (Wisniewski et al. 2014, MCP): copies_ij = (S_ij / H_j) * m_DNA * N_A / MW_i,
+  copies_per_cell(...)         proteomic ruler (Wisniewski et al. 2014, MCP): copies_ij = sum over the gene's groups (S_gj / MW_g) / H_j * m_DNA * N_A,
                                S = the protein's (mass-proportional) intensity, MW in g/mol, m_DNA = 6.5 pg DNA per diploid cell
                                (histone mass ~ DNA mass). Needs no protein amount per channel.
   normalised(value, norm_log, log, base)  value x base^(PROTRIDER normalised log - observed log); PROTRIDER's *_LOG2INT columns hold
@@ -19,7 +19,7 @@ import re
 import numpy as np
 import pandas as pd
 
-from .rules import DEFAULT_RULE, assignment, clean_groups, gene_matrix, parse_members
+from .rules import DEFAULT_RULE, clean_groups, gene_matrix, parse_members
 from .schema import Search
 
 M_DNA_G = 6.5e-12   # g DNA per diploid human cell
@@ -48,18 +48,14 @@ def histone_signal(search: Search, symbol_of) -> pd.Series:
     return search.X.reindex(histone_groups(search, symbol_of)).sum(min_count=1)
 
 
-def gene_mw_kda(search: Search, rule: str = DEFAULT_RULE) -> pd.Series:
-    """Molecular weight per gene: the lead protein's MW of the gene's most intense group."""
-    a = assignment(search.groups, rule)
-    tot = search.X.sum(axis=1)
-    a = a.assign(tot=a.group_id.map(tot), mw=a.group_id.map(search.groups.reset_index(drop=True).set_index("group_id").mol_weight_kda))
-    return a.sort_values("tot", ascending=False).drop_duplicates("gene").set_index("gene").mw
+def intensity_per_kda(search: Search, rule: str = DEFAULT_RULE) -> pd.DataFrame:
+    """Genes x samples: every group's intensity over its own molecular weight (lead protein, kDa), summed per gene."""
+    return gene_matrix(search, rule, values=search.X.div(pd.to_numeric(search.groups.mol_weight_kda, errors="coerce").reindex(search.X.index), axis=0))
 
 
-def copies_per_cell(S: pd.DataFrame, H: pd.Series, mw_kda: pd.Series) -> pd.DataFrame:
-    """S genes x samples intensity, H per sample histone signal, MW per gene in kDa."""
-    mw = mw_kda.reindex(S.index).astype(float) * 1000.0  # g/mol
-    return S.div(H.reindex(S.columns), axis=1).mul(M_DNA_G * N_A / mw, axis=0)
+def copies_per_cell(S_kda: pd.DataFrame, H: pd.Series) -> pd.DataFrame:
+    """S_kda genes x samples (intensity_per_kda), H per sample histone signal."""
+    return S_kda.div(H.reindex(S_kda.columns), axis=1) * (M_DNA_G * N_A / 1000.0)  # kDa -> g/mol
 
 
 def normalised(value, norm_log, log, base: float = np.e):
@@ -91,7 +87,7 @@ def centred_log2fc(full) -> np.ndarray:
 
 def _selftest():
     S = pd.DataFrame({"s1": [2.0, 1.0]}, index=["A", "B"]); H = pd.Series({"s1": 1.0}); mw = pd.Series({"A": 50.0, "B": 100.0})
-    c = copies_per_cell(S, H, mw)
+    c = copies_per_cell(S.div(mw, axis=0), H)
     assert np.isclose(c.loc["A", "s1"] / c.loc["B", "s1"], 4.0)  # twice the mass signal, half the MW
     assert np.isclose(c.loc["A", "s1"], 2.0 * M_DNA_G * N_A / 50000.0)
     assert CORE_HISTONE.search("H4C1") and CORE_HISTONE.search("HIST1H2BK") and CORE_HISTONE.search("H3-3A") and not CORE_HISTONE.search("H1-2")

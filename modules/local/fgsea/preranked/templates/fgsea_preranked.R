@@ -2,7 +2,8 @@
 # Preranked GSEA per sample with fgsea (Korotkevich et al., as published): ranking = PROTRIDER z of every tested gene in the sample.
 suppressPackageStartupMessages({ library(fgsea); library(data.table) })
 set.seed(1)
-summ <- fread("${summary}")
+cols <- names(fread("${summary}", nrows = 0))
+summ <- fread("${summary}", colClasses = list(character = intersect(c("sampleID", "SAMPLE_ID", "proteinID", "geneID"), cols)))   # 0001 is not 1
 id_s <- if ("sampleID" %in% names(summ)) "sampleID" else "SAMPLE_ID"
 id_g <- if ("proteinID" %in% names(summ)) "proteinID" else "geneID"
 summ <- summ[!is.na(PROTEIN_ZSCORE)]

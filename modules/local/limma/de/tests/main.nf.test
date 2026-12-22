@@ -31,6 +31,45 @@ nextflow_process {
         }
     }
 
+    test("patients loaded twice as much") {
+        when {
+            process {
+                """
+                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/de_synth/matrix_loading.tsv.gz", checkIfExists: true) ]
+                input[1] = file("${projectDir}/tests/data/de_synth/samplesheet.csv", checkIfExists: true)
+                input[2] = file("${projectDir}/tests/data/de_synth/contrasts.csv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            def rows = path(process.out.de[0][1]).readLines().drop(1).collect { it.split("\t") }
+            def sig = rows.findAll { it[0] == "patient_vs_control" && (it[7] as double) < 0.05 }.collect { it[1] } as Set
+            assertAll(
+                { assert process.success },
+                { assert (0..9).collect { String.format("G%03d", it) }.every { it in sig } },
+                { assert sig.size() <= 22 }
+            )
+        }
+    }
+
+    test("a contrast whose groups are not in this search") {
+        when {
+            process {
+                """
+                input[0] = [ [ id:"synth" ], file("${projectDir}/tests/data/de_synth/matrix.tsv", checkIfExists: true) ]
+                input[1] = file("${projectDir}/tests/data/de_synth/samplesheet.csv", checkIfExists: true)
+                input[2] = file("${projectDir}/tests/data/de_synth/contrasts_absent.csv", checkIfExists: true)
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.de[0][1]).readLines().size() == 1 }
+            )
+        }
+    }
+
     test("stub") {
         options "-stub"
         when {

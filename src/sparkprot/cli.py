@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from importlib.metadata import version as _pkg_version
 from pathlib import Path
 
@@ -14,7 +15,7 @@ import pandas as pd
 
 from . import absq, detection, idmap, mnar, rules
 from .io_maxquant import read_protein_groups
-from .schema import Search, validate_samples, write_table  # noqa: F401
+from .schema import Search, label, validate_samples, write_table  # noqa: F401
 
 
 def version() -> str:
@@ -87,6 +88,15 @@ def _included(sheet):
     return sheet[~sheet.exclude] if "exclude" in sheet else sheet
 
 
+def _all_found(sheet, search_id, X, path):
+    """Every sample of the sheet must be in the file it is listed for: a typo in run_label would otherwise remove samples without a word."""
+    s = sheet[sheet.search_id.isna() | (sheet.search_id == str(search_id))] if search_id and "search_id" in sheet else sheet
+    lost = s[~s.sample_id.isin(X.columns)]
+    if len(lost):
+        what = ", ".join(f"{r.sample_id} (channel '{r.channel}', run_label '{r.run_label}')" for r in lost.head(10).itertuples())
+        raise ValueError(f"{len(lost)} of {len(s)} samples are not in {Path(path).name}, or share their channel and run_label with another sample: {what}")
+
+
 def cmd_read(a):
     sheet = _included(read_sheet(a.samplesheet))
     fmt = _format_of(sheet, a.search_id)
@@ -95,6 +105,7 @@ def cmd_read(a):
     else:
         s = read_protein_groups(a.protein_groups, sheet, a.search_id)
         s.meta["format"] = "maxquant_tmt"
+    _all_found(sheet, a.search_id, s.X, a.protein_groups)
     save_search(s, a.out)
 
 
@@ -134,7 +145,10 @@ def cmd_absq(a):
             if p:
                 _matrix_out(pd.DataFrame(), p)
         return
-    _matrix_out(absq.molar_ppm(s, a.rule), a.ppm)
+    ppm = absq.molar_ppm(s, a.rule) if "ibaq_peptides" in s.groups else pd.DataFrame()
+    if ppm.empty:
+        print(json.dumps({"skipped": "ppm needs MaxQuant's 'iBAQ peptides' column (iBAQ switched on in the search)"}))
+    _matrix_out(ppm, a.ppm)
     if a.copies and (a.idmap or a.histones):
         if a.histones:  # fixed core-histone gene list (assets/core_histone_genes.tsv): no id-map download needed
             h = pd.read_csv(a.histones, sep="\t", comment="#")
@@ -143,12 +157,12 @@ def cmd_absq(a):
             g = idmap.load(a.idmap)["genes"]
             sym = dict(zip(g.ensembl_gene_id, g.hgnc_symbol.fillna(g.gene_name)))
         H = absq.histone_signal(s, sym.get)
-        C = absq.copies_per_cell(rules.gene_matrix(s, a.rule), H, absq.gene_mw_kda(s, a.rule))
+        C = absq.copies_per_cell(absq.intensity_per_kda(s, a.rule), H)
         _matrix_out(C, a.copies)
         if a.common_exclude:
             _matrix_out(absq.common_scale(C, _exclude(a.common_exclude))[0], str(a.copies).replace(".parquet", "_common.parquet"))
     if a.common_exclude:
-        _matrix_out(absq.common_scale(absq.molar_ppm(s, a.rule), _exclude(a.common_exclude))[0], str(a.ppm).replace(".parquet", "_common.parquet"))
+        _matrix_out(ppm if ppm.empty else absq.common_scale(ppm, _exclude(a.common_exclude))[0], str(a.ppm).replace(".parquet", "_common.parquet"))
 
 
 def cmd_idmap(a):
@@ -165,8 +179,8 @@ def cmd_complexes(a):
     (SAMPLE_ID, geneID, PROTEIN_LOG2FC, PROTEIN_ZSCORE, PROTEIN_PVALUE, PROTEIN_outlier)."""
     from .complexes.evidence import run_full_complexes_pipeline, write_evidence_complex_parquet
     rows = _table_rows(a.scores)
-    if rows and "sampleID" in rows[0]:  # PROTRIDER summary -> the library's column names
-        rows = [{**r, "SAMPLE_ID": r["sampleID"], "geneID": r["proteinID"]} for r in rows]
+    if rows and "sampleID" in rows[0]:  # caller summary -> the library's column names (MixFit: the capped z, as in complex-calls)
+        rows = [{**r, "SAMPLE_ID": r["sampleID"], "geneID": r["proteinID"], "PROTEIN_ZSCORE": r.get("PROTEIN_ZSCORE_CAPPED", r["PROTEIN_ZSCORE"])} for r in rows]
     samples = sorted({r["SAMPLE_ID"] for r in rows})
     annot = _table_rows(a.annotation) if a.annotation else [{"SAMPLE_ID": s, "CATEGORY": "", "KNOWN_MUTATION": ""} for s in samples]
     controls = [c for c in a.controls.split(",") if c] if a.controls else samples  # default: the whole cohort is the reference
@@ -181,7 +195,8 @@ def cmd_complexes(a):
 
 
 def _summary(path):
-    return pd.read_csv(path, sep="," if str(path).endswith((".csv", ".csv.gz")) else "\t", low_memory=False)
+    from .run_summary import read_summary
+    return read_summary(path)
 
 
 def cmd_ora(a):
@@ -205,7 +220,8 @@ def cmd_complex_calls(a):
     from .complex_calls import call_complexes, mitotypes
     summ = _summary(a.scores)
     sheet = read_sheet(a.samplesheet) if a.samplesheet else None
-    plex = sheet.set_index("sample_id")["plex"].astype(str) if sheet is not None and "plex" in sheet and sheet["plex"].notna().any() else None
+    plex = label(sheet, "plex", sheet.sample_id) if sheet is not None else None
+    plex = plex if plex is not None and plex.notna().any() else None
     failed = set(Path(a.failed).read_text().split()) if a.failed else set()
     t, qc = call_complexes(summ, _summary(a.membership) if not str(a.membership).endswith((".tsv", ".txt")) else pd.read_csv(a.membership, sep="\t", dtype=str),
                            plex=plex, failed=failed, null=a.null)
@@ -249,13 +265,14 @@ def cmd_peptides(a):
     if a.search_id and "search_id" in sheet:
         sheet = sheet[sheet.search_id.astype(str) == a.search_id]
     X = read_peptides(a.peptides, sheet)
+    _all_found(sheet, None, X, a.peptides)
     _matrix_out(X, a.out)
     print(json.dumps({"peptides": int(X.shape[0]), "genes": int(X.index.str.split(":").str[0].nunique()), "samples": int(X.shape[1])}))
 
 
 def cmd_peptide_calls(a):
     from .peptides import peptide_calls
-    g, d, qc = peptide_calls(_summary(a.scores), read_sheet(a.samplesheet), a.padj, a.batch_column, _dof(a.fit_parameters))
+    g, d, qc = peptide_calls(_summary(a.scores), read_sheet(a.samplesheet), batch_column=a.batch_column, dof=_dof(a.fit_parameters), **_stat(a))
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     g.to_csv(a.out, index=False); write_table(d, a.detail)
     if a.qc:
@@ -270,6 +287,17 @@ def cmd_impute(a):
     print(json.dumps({"method": a.method, "genes": int(X.shape[0]), "samples": int(X.shape[1]), "imputed_share": round(float(mask.to_numpy().mean()), 4)}))
 
 
+def protrider_config(path) -> dict:
+    """outlier_threshold, pval_adj and pval_sided of a PROTRIDER config, as keywords of the calls recomputed after centring (the last value of a key wins)."""
+    names = {"outlier_threshold": "padj_cutoff", "pval_adj": "method", "pval_sided": "sided"}
+    out = dict(re.findall(r"""^(outlier_threshold|pval_adj|pval_sided)\s*:\s*['"]?([^\s'"#]+)""", Path(path).read_text(), re.M)) if path else {}
+    return {names[k]: float(v) if k == "outlier_threshold" else v for k, v in out.items()}
+
+
+def _stat(a) -> dict:
+    return {**protrider_config(a.config), **({} if a.padj is None else {"padj_cutoff": a.padj})}
+
+
 def _dof(path):
     """Degrees of freedom per gene of a Student-t PROTRIDER fit (fit_parameters.csv); None for a Gaussian fit."""
     return pd.read_csv(path).set_index("gene").get("degrees_freedom") if path else None
@@ -277,7 +305,11 @@ def _dof(path):
 
 def cmd_call_flags(a):
     from .call_flags import flag
-    t, qc = flag(_summary(a.scores), read_sheet(a.samplesheet), centre=not a.no_centring, batch_column=a.batch_column, padj_cutoff=a.padj, dof=_dof(a.fit_parameters))
+    t = _summary(a.scores)
+    if a.measured:                                  # imputed input: a value that was never measured is not an outlier
+        W = pd.read_parquet(a.measured); W = W.where(W > 0).stack().dropna()
+        t = t[pd.MultiIndex.from_frame(t[["proteinID", "sampleID"]]).isin(W.index)].reset_index(drop=True)
+    t, qc = flag(t, read_sheet(a.samplesheet), centre=not a.no_centring, batch_column=a.batch_column, dof=_dof(a.fit_parameters), **_stat(a))
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     t.to_csv(a.out, index=False)
     if a.qc:
@@ -342,15 +374,29 @@ def cmd_tables(a):
 
 def cmd_merge(a):
     """Per-search outputs -> one cohort: a sample takes its values from the first search (sheet order) that carries it."""
-    order = list(dict.fromkeys(read_sheet(a.samplesheet).get("search_id", pd.Series(dtype=str)).astype(str)))
+    sheet = _included(read_sheet(a.samplesheet))
+    if {"mix", "search_id"} <= set(sheet):          # the same label for two mixes would pool them in every later step
+        s = sheet[sheet["mix"].notna() & sheet["mix"].map(sheet.groupby("mix").search_id.nunique()).gt(1)]
+        bad = s[s.duplicated(["mix", "channel"], keep=False)]["mix"].unique()
+        if len(bad):
+            raise ValueError(f"these mix labels are used for different mixes in several searches; give every mix of a merged cohort its own label: {', '.join(bad[:10])}")
+    order = list(dict.fromkeys(sheet.get("search_id", pd.Series(dtype=str)).astype(str)))
     by = lambda files, suffix: {Path(f).name[: -len(suffix)]: f for f in files}  # noqa: E731
     ordered = lambda d: [d[k] for k in order if k in d] + [d[k] for k in d if k not in order]  # noqa: E731
     mats = [pd.read_parquet(f) for f in ordered(by(a.matrices, ".matrix.parquet"))]
+    seen = mats[0].index
+    for X in mats[1:]:
+        if X.shape[0] and len(seen) and not len(seen.intersection(X.index)):
+            raise ValueError("the searches share no gene: TMT searches are keyed by Ensembl gene id, label-free ones by symbol; analyse them without --merge_searches")
+        seen = seen.union(X.index)
     M, src = rules.merge_first_wins(mats)
     _matrix_out(M, f"{a.prefix}.matrix.parquet")
     M.rename_axis("gene").to_csv(f"{a.prefix}.matrix.tsv.gz", sep="\t", na_rep="")
     G = pd.concat([pd.read_csv(f, sep="\t", dtype=str) for f in ordered(by(a.genes, ".genes.tsv"))], ignore_index=True)
-    G.groupby("gene", sort=False).agg(lambda x: ";".join(dict.fromkeys(v for v in x.dropna() if v))).reset_index().to_csv(f"{a.prefix}.genes.tsv", sep="\t", index=False)
+    # one value per gene for the two quality columns (the worse search counts), the other columns list every search
+    how = {c: (lambda x: ";".join(dict.fromkeys(v for v in x.dropna() if v))) for c in G.columns.drop("gene")}
+    how |= {c: f for c, f in {"isoform_ambiguous": lambda x: str(x.str.upper().eq("TRUE").any()), "n_groups": lambda x: str(int(pd.to_numeric(x, errors="coerce").max()))}.items() if c in how}
+    G.groupby("gene", sort=False).agg(how).reindex(M.index).rename_axis("gene").reset_index().to_csv(f"{a.prefix}.genes.tsv", sep="\t", index=False)
     ex = _exclude(a.common_exclude) if a.common_exclude else set()
     for name, files in (("ppm", a.ppm or []), ("copies", a.copies or [])):
         parts = [x for x in (pd.read_parquet(f) for f in ordered(by(files, f".{name}.parquet"))) if not x.empty]
@@ -363,26 +409,27 @@ def cmd_merge(a):
 
 
 def cmd_coverage(a):
-    from .coverage import curve, levels, mechanism
-    M = pd.read_parquet(a.matrix); sh = read_sheet(a.samplesheet).set_index("sample_id")
-    M = M[[c for c in M.columns if c in sh.index]]
-    gcol = next((c for c in ("plex", "batch_run", "mix") if c in sh and sh[c].notna().any() and sh[c].astype(str).ne("").any()), None)
-    grp = sh[gcol].astype(str) if gcol else None
+    from .coverage import by_label, curve, levels, mechanism
+    M = pd.read_parquet(a.matrix); sh = read_sheet(a.samplesheet)
+    M = M[[c for c in M.columns if c in set(sh.sample_id)]]
+    gcol, grp = by_label(sh, M.columns)
+    mix = label(sh, "mix", M.columns)
     L = levels(M, grp); L.insert(0, "grouped_by", gcol or "none")
     write_table(L, a.levels)
-    mech = mechanism(M, sh["mix"]) if "mix" in sh and sh["mix"].notna().any() else pd.DataFrame(columns=["mechanism", "cells", "share_of_missing"])
+    mech = mechanism(M, mix) if mix.notna().any() else pd.DataFrame(columns=["mechanism", "cells", "share_of_missing"])
     write_table(mech, a.mechanism)
     C = curve(M, grp, draws=a.draws); write_table(C, a.curve)
     if a.mqc_prefix:
-        W = C.assign(series=C.group + " " + C.level).pivot(index="series", columns="N", values="proteins_median")
-        with open(f"{a.mqc_prefix}_curve_mqc.tsv", "w") as fh:
-            fh.write("# id: 'spark_detection_curve'\n# section_name: 'Proteins analysable versus number of samples'\n"
-                     "# description: 'x = number of samples measured (random subsets, median of the draws); y = proteins quantified in at least 70 / 50 / 30 % of them (d70 / d50 / d30), per group and overall.'\n"
-                     "# plot_type: 'linegraph'\n# pconfig:\n#     xlab: 'samples (N)'\n#     ylab: 'proteins analysable'\n")
-            W.to_csv(fh, sep="\t")
+        name = Path(a.mqc_prefix).name.removesuffix(".coverage")      # several searches share one section: their rows need the search name
+        with open(f"{a.mqc_prefix}_curve_mqc.yaml", "w") as fh:        # YAML: the only format in which MultiQC keeps N as a number
+            fh.write("id: 'spark_detection_curve'\nsection_name: 'Proteins analysable versus number of samples'\n"
+                     "description: 'x = number of samples measured (random subsets, median of the draws); y = proteins quantified in at least 70 / 50 / 30 % of them (d70 / d50 / d30), per group and overall.'\n"
+                     "plot_type: 'linegraph'\npconfig:\n  id: 'spark_detection_curve_plot'\n  title: 'SPARK: proteins analysable versus number of samples'\n  xlab: 'samples (N)'\n  ylab: 'proteins analysable'\ndata:\n")
+            for (g, lv), c in C.groupby(["group", "level"], sort=False):
+                fh.write(f"  {json.dumps(f'{name}: {g} {lv}')}:\n" + "".join(f"    {int(n)}: {float(y):g}\n" for n, y in zip(c.N, c.proteins_median)))
         with open(f"{a.mqc_prefix}_levels_mqc.tsv", "w") as fh:
             fh.write("# id: 'spark_detection_levels'\n# section_name: 'Coverage per group'\n# description: 'Proteins analysable at d70 / d50 / d30 and missing shares, per group (plex, run block or mix) and overall.'\n# plot_type: 'table'\n")
-            L.drop(columns="grouped_by").to_csv(fh, sep="\t", index=False)
+            L.assign(group=name + ": " + L.group).drop(columns="grouped_by").to_csv(fh, sep="\t", index=False)
     print(json.dumps({"grouped_by": gcol, "groups": int(len(L)), "missing_share": float(L.loc[L.group == "all", "missing_share"].iloc[0])}))
 
 
@@ -480,7 +527,8 @@ def main(argv=None):
     pc = sub.add_parser("peptide-calls", help="PROTRIDER on peptides -> mix-centred peptide z, Simes per gene (PROTRIDER summary columns)")
     pc.add_argument("--scores", required=True, help="protrider_summary.csv of the peptide fit"); pc.add_argument("--samplesheet", required=True)
     pc.add_argument("--batch-column", default="mix"); pc.add_argument("--fit-parameters", help="fit_parameters.csv of the peptide fit; needed for a Student-t fit")
-    pc.add_argument("--padj", type=float, default=0.1); pc.add_argument("--out", required=True); pc.add_argument("--detail", required=True); pc.add_argument("--qc")
+    pc.add_argument("--config", help="PROTRIDER config: outlier_threshold, pval_adj and pval_sided apply to the calls")
+    pc.add_argument("--padj", type=float, help="overrides the config (default 0.1)"); pc.add_argument("--out", required=True); pc.add_argument("--detail", required=True); pc.add_argument("--qc")
     pc.set_defaults(f=cmd_peptide_calls)
 
     im = sub.add_parser("impute", help="optional imputation of the matrix before PROTRIDER (none, mindet, qrilc, knn, svd, missforest)")
@@ -491,7 +539,9 @@ def main(argv=None):
     cf = sub.add_parser("call-flags", help="PROTRIDER summary -> batch-centred z, p, padj and calls, with mix-mate and stability flags")
     cf.add_argument("--scores", required=True); cf.add_argument("--samplesheet", required=True)
     cf.add_argument("--no-centring", action="store_true", help="keep the z of the fit (default: centre on the batch median, recompute p, padj, calls)")
-    cf.add_argument("--batch-column", default="mix"); cf.add_argument("--padj", type=float, default=0.1)
+    cf.add_argument("--batch-column", default="mix"); cf.add_argument("--padj", type=float, help="overrides the config (default 0.1)")
+    cf.add_argument("--config", help="PROTRIDER config: outlier_threshold, pval_adj and pval_sided apply to the recomputed calls")
+    cf.add_argument("--measured", help="the gene matrix before imputation: cells without a value there get no z and no call")
     cf.add_argument("--fit-parameters", help="PROTRIDER fit_parameters.csv; needed to centre a Student-t fit")
     cf.add_argument("--out", required=True); cf.add_argument("--qc"); cf.set_defaults(f=cmd_call_flags)
 

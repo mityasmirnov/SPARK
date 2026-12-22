@@ -14,7 +14,18 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from .schema import label
+
 LEVELS = (("d70", 0.7), ("d50", 0.5), ("d30", 0.3))
+
+
+def by_label(sheet: pd.DataFrame, samples) -> tuple[str | None, pd.Series | None]:
+    """The first of plex, batch_run, mix that these samples have, and their labels."""
+    for c in ("plex", "batch_run", "mix"):
+        v = label(sheet, c, samples)
+        if v.notna().any():
+            return c, v
+    return None, None
 
 
 def levels(M: pd.DataFrame, group: pd.Series | None = None) -> pd.DataFrame:
@@ -34,9 +45,9 @@ def levels(M: pd.DataFrame, group: pd.Series | None = None) -> pd.DataFrame:
 def mechanism(M: pd.DataFrame, mix: pd.Series) -> pd.DataFrame:
     miss = M.isna().to_numpy(); n = int(miss.sum())
     mixwide = np.zeros_like(miss)
-    m = mix.reindex(M.columns).astype(str).to_numpy()
-    for g in np.unique(m):
-        ii = np.where(m == g)[0]
+    m = mix.reindex(M.columns)
+    for g in m.dropna().unique():                      # a sample without a mix has no other channel: its missing cells count as channel-specific
+        ii = np.where((m == g).to_numpy())[0]
         mixwide[:, ii] = miss[:, ii].all(axis=1)[:, None]
     chan = miss & ~mixwide
     return pd.DataFrame([{"mechanism": "mix-wide (no channel of the mix has the protein)", "cells": int(mixwide.sum()), "share_of_missing": round(float(mixwide.sum() / max(n, 1)), 4)},
@@ -48,8 +59,8 @@ def curve(M: pd.DataFrame, group: pd.Series | None = None, draws: int = 20, seed
     Q = M.notna().to_numpy()
     groups = [("all", np.arange(M.shape[1]))]
     if group is not None:
-        g = group.reindex(M.columns).astype(str).to_numpy()
-        groups += [(k, np.where(g == k)[0]) for k in np.unique(g)]
+        g = group.reindex(M.columns)
+        groups += [(str(k), np.where((g == k).to_numpy())[0]) for k in sorted(g.dropna().unique())]
     rows = []
     for name, idx in groups:
         n = len(idx)

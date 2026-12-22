@@ -14,7 +14,7 @@ Calibration of the complex score (default null: leave one sample out):
   call      BH within the sample; call = padj < 0.1 and |complex_z| >= 2; withheld (0) for samples listed as QC-failed.
   rule      `call` = the default complex rule: complex_z <= -3, >= 3 observed members, >= 1 member and >= 30 % of members
             with z <= -2, not carried by one member; withheld for QC-failed samples. complex_call keeps the padj call above.
-  driven    complex_single_member_driven (all cells): the mean z of the other members is above half of the complex mean (one member carries it).
+  driven    complex_single_member_driven (all cells): without its most extreme member the mean z falls below half of the complex mean.
 """
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ MIN_NULL = 2000
 THRESHOLD = 0.1
 MIN_Z = 2.0
 MIN_BATCH = 6
+MIN_RULE = 12
 MT_BARE = re.compile(r"^(ND[1-6]L?|CO[1-3]|ATP[68]|CYB)$")
 
 
@@ -39,7 +40,8 @@ MT_BARE = re.compile(r"^(ND[1-6]L?|CO[1-3]|ATP[68]|CYB)$")
 def z_matrix(summary: pd.DataFrame) -> pd.DataFrame:
     """PROTRIDER / MixFit summary (sampleID, proteinID, PROTEIN_ZSCORE) -> genes x samples; several rows of a gene are averaged."""
     s = summary.rename(columns={"sampleID": "sample", "proteinID": "gene", "SAMPLE_ID": "sample", "geneID": "gene"})
-    s = s.assign(z=pd.to_numeric(s["PROTEIN_ZSCORE"], errors="coerce"), gene=s.gene.astype(str).str.upper())
+    col = "PROTEIN_ZSCORE_CAPPED" if "PROTEIN_ZSCORE_CAPPED" in s else "PROTEIN_ZSCORE"      # MixFit: one extreme member must not carry a complex
+    s = s.assign(z=pd.to_numeric(s[col], errors="coerce"), gene=s.gene.astype(str).str.upper())
     return s.pivot_table(index="gene", columns="sample", values="z", aggfunc="mean")
 
 
@@ -117,6 +119,34 @@ def _rob(v):
     return c, 1.4826 * np.nanmedian(np.abs(v - c), axis=1, keepdims=True)
 
 
+def _loo_median(M):
+    """Median of each row without column j (NaN ignored), for every j: one sort per row instead of one median per left-out column."""
+    order = np.argsort(M, axis=1)                                   # NaN last
+    x = np.take_along_axis(M, order, axis=1)
+    rank = np.empty_like(order); np.put_along_axis(rank, order, np.broadcast_to(np.arange(M.shape[1]), M.shape), axis=1)
+    here = np.isfinite(M)
+    m = np.isfinite(M).sum(1, keepdims=True) - here                 # values left; a missing cell takes nothing away
+    rank = np.where(here, rank, M.shape[1])
+
+    def at(k):                                                      # k-th smallest of the values left
+        k = np.maximum(k, 0)
+        return np.take_along_axis(x, np.minimum(k + (k >= rank), M.shape[1] - 1), axis=1)
+    return np.where(m > 0, (at((m - 1) // 2) + at(m // 2)) / 2, np.nan)
+
+
+def _rob_loo(M):
+    """_rob without column j, for every j. A row has at most four different leave-one-out medians (the three around its middle, and the full median for
+    its missing cells), so four passes of _loo_median over the absolute deviations give every MAD."""
+    c = _loo_median(M); s = np.full_like(M, np.nan); todo = np.isfinite(c)
+    while todo.any():
+        ref = np.where(todo, c, np.inf).min(1, keepdims=True)
+        now = todo & (c == ref)
+        with np.errstate(invalid="ignore"):
+            s = np.where(now, 1.4826 * _loo_median(np.abs(M - ref)), s)
+        todo &= ~now
+    return c, s
+
+
 def cohort_scores(M: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """M: complexes x samples of complex_z_adj -> (twopass, leave-one-sample-out) scores."""
     c1, s1 = _rob(M)
@@ -129,9 +159,9 @@ def cohort_scores(M: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     c2, s2 = _rob(np.where(flag, np.nan, M))
     TP = (M - c2) / _floor(s2)
     LO = np.full_like(M, np.nan)
+    c, s = _rob_loo(M)
     for j in range(M.shape[1]):
-        c, s = _rob(np.delete(M, j, axis=1))
-        LO[:, j] = (M[:, j] - c[:, 0]) / _floor(s)[:, 0]
+        LO[:, j] = (M[:, j] - c[:, j]) / _floor(s[:, j])
     return TP, LO
 
 
@@ -169,6 +199,9 @@ def call_complexes(summary: pd.DataFrame, membership: pd.DataFrame, plex: pd.Ser
     """Complex scores + calibrated calls. membership: geneID, COMPLEX (same gene key as the summary). plex: sample -> plex / TMT batch for the adjustment."""
     G = z_matrix(summary)
     sets, nsub = load_sets(membership, "COMPLEX", "geneID")
+    if "N_subunits" in membership:                      # the annotated size, when some subunits could not be listed (no id)
+        ann = pd.to_numeric(membership.N_subunits, errors="coerce").groupby(membership.COMPLEX.astype(str)).max()
+        nsub = {k: int(max(n, ann.get(k) if pd.notna(ann.get(k)) else 0)) for k, n in nsub.items()}
     t = unit_scores("complex", sets, nsub, G).dropna(subset=["complex_z"]).reset_index(drop=True)
     t["complex_z_adj"] = adjust(t, plex)
     W = t.pivot(index="unit", columns="sample", values="complex_z_adj")
@@ -184,19 +217,20 @@ def call_complexes(summary: pd.DataFrame, membership: pd.DataFrame, plex: pd.Ser
     t["complex_call"] = ((t.complex_padj < THRESHOLD) & (t.complex_z.abs() >= MIN_Z) & (t.complex_call_withheld == 0)).astype("int16")
     # optimised rule features from the observed members
     gix = {g: i for i, g in enumerate(G.index)}; cix = {c: j for j, c in enumerate(G.columns)}
-    V = G.to_numpy(float)
+    V = G.to_numpy(float); at = t["sample"].map(cix).to_numpy()
     n_down = np.zeros(len(t)); others = np.full(len(t), np.nan); mean = t.mean_z.to_numpy(float)
     for unit, rows in t.groupby("unit").indices.items():
         idx = [gix[g] for g in sets[unit] if g in gix]
-        X = V[np.ix_(idx, [cix[x] for x in t["sample"].to_numpy()[rows]])]
+        X = V[np.ix_(idx, at[rows])]
         obs = ~np.isnan(X); n = obs.sum(0)
         n_down[rows] = (np.where(obs, X, np.inf) <= -2).sum(0)
-        tot = np.where(obs, X, 0).sum(0); mn = np.where(obs, X, np.inf).min(0)
-        others[rows] = np.where(n > 1, (tot - mn) / np.maximum(n - 1, 1), np.nan)
-    single = (t.n_quantified.to_numpy() > 1) & (others > 0.5 * mean)
+        tot = np.where(obs, X, 0).sum(0)
+        top = np.where(mean[rows] < 0, np.where(obs, X, np.inf).min(0), np.where(obs, X, -np.inf).max(0))      # the member furthest in the complex's direction
+        others[rows] = np.where(n > 1, (tot - top) / np.maximum(n - 1, 1), np.nan)
+    single = (t.n_quantified.to_numpy() > 1) & (np.sign(mean) * others < 0.5 * np.abs(mean))
     t["complex_n_down"] = n_down.astype(int)
     t["complex_single_member_driven"] = single.astype(float)
-    rule = ((t.complex_z <= -3) & (t.n_quantified >= 3) & (t.complex_n_down >= 1) & (t.complex_n_down / t.n_quantified >= 0.3) & ~single
+    rule = ((t.complex_z <= -3) & (t.mean_z < 0) & (t.n_quantified >= 3) & (t.complex_n_down >= 1) & (t.complex_n_down / t.n_quantified >= 0.3) & ~single
             & (t.complex_call_withheld == 0))
     t["complex_call_rule"] = rule.astype("int16")
     t["call"] = t.complex_call_rule
@@ -205,6 +239,9 @@ def call_complexes(summary: pd.DataFrame, membership: pd.DataFrame, plex: pd.Ser
           "cells_p_lt_0.05": round(float(np.nanmean(t.complex_p < 0.05)), 4), "calls": int(t.call.sum()), "calls_padj_rule": int(t.complex_call.sum()),
           "calls_per_sample_median": float(t.groupby("sample").call.sum().median()),
           "fits": {f"{a}/{b}": (None if f is None else {"df": f.df, "scale": round(f.scale, 4), "n": f.n_null}) for (a, b), f in fits.items()}}
+    n = int(t.groupby("complex")["sample"].nunique().median())
+    if n < MIN_RULE:        # z is standardised with the sample itself: |z| <= (n - 1) / sqrt(n)
+        qc["warning"] = f"{n} samples per complex: z cannot get far beyond {(n - 1) / n ** 0.5:.1f}, so the default rule (z <= -3) misses real losses; use complex_call"
     return t, qc
 
 

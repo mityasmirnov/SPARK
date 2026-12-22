@@ -48,22 +48,34 @@ class Search:
 
 
 def validate_samples(sheet: pd.DataFrame) -> pd.DataFrame:
-    """Check the sample sheet; return it with str ids, bool flags and a `column_key` per row."""
+    """Check the sample sheet; return it with stripped text, blanks as missing values and bool flags."""
     miss = [c for c in SAMPLE_COLS if c not in sheet]
     if miss:
         raise ValueError(f"sample sheet lacks {miss}")
-    s = sheet.copy()
-    for c in ["sample_id", "run_label", "channel"]:
-        s[c] = s[c].astype(str).str.strip().replace({"nan": ""})
+    s = pd.DataFrame({c: _text(sheet[c]) for c in sheet})
+    s[SAMPLE_COLS] = s[SAMPLE_COLS].fillna("")          # an empty run_label is a search with one unnamed experiment
     if s.sample_id.eq("").any():
         raise ValueError("empty sample_id")
     dup = s.sample_id[s.sample_id.duplicated()]
     if len(dup):
         raise ValueError(f"duplicated sample_id: {len(dup)} rows")
-    for c in ["is_bridge", "exclude"]:
+    for c in ["is_bridge", "is_pool", "exclude"]:
         if c in s:
-            s[c] = s[c].astype(str).str.upper().isin(["TRUE", "1", "YES"])
+            s[c] = s[c].str.upper().isin(["TRUE", "1", "YES"])
     return s
+
+
+def _text(v: pd.Series) -> pd.Series:
+    t = v.astype(object).where(v.notna(), None).map(lambda x: str(x).strip() or None, na_action="ignore")
+    return t.astype(object).where(t.notna(), None)
+
+
+def label(sheet: pd.DataFrame, column: str, ids, own: bool = False) -> pd.Series:
+    """The samples' text in an optional sheet column (mix, plex, family ...); missing when the column, the sample or the entry is missing.
+    own=True: such samples get a label of their own instead, so they are never grouped with each other."""
+    v = sheet.set_index("sample_id")[column] if column in sheet else pd.Series(dtype=object)
+    v = _text(v.reindex(ids))
+    return v.where(v.notna(), [f"\0{i}" for i in v.index]) if own else v
 
 
 def write_table(df: pd.DataFrame, path, dictionary: dict | None = None):

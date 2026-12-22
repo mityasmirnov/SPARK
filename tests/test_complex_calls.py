@@ -41,3 +41,21 @@ def test_mitotypes_shape():
     summ, _, path, _ = synth()
     m = mitotypes(summ, path)
     assert {"sample", "pathway", "score_rel", "score_abs", "rank_rel"} <= set(m.columns) and m["sample"].nunique() == 40
+
+
+def test_leave_one_out_median_and_mad_equal_brute_force():
+    """The closed form gives what recomputing the median and MAD without each sample gives: odd and even counts, ties, missing values, 0-3 values."""
+    from sparkprot.complex_calls import _rob, _rob_loo
+    rng = np.random.default_rng(1)
+    M = rng.normal(size=(60, 23))
+    M[rng.random(M.shape) < 0.3] = np.nan
+    M[:10] = np.round(M[:10])                    # ties
+    for k in range(4):
+        M[10 + k] = np.nan; M[10 + k, :k] = [1.0, 5.0, 2.0][:k]
+    M[14] = 3.0                                  # constant
+    c, s = _rob_loo(M)
+    with np.errstate(all="ignore"):
+        for j in range(M.shape[1]):
+            c0, s0 = _rob(np.delete(M, j, axis=1))
+            np.testing.assert_allclose(c[:, j], c0[:, 0], rtol=0, atol=1e-12)
+            np.testing.assert_allclose(s[:, j], s0[:, 0], rtol=0, atol=1e-12)

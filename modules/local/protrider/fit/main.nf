@@ -21,9 +21,9 @@ process PROTRIDER_FIT {
     prefix = task.ext.prefix ?: "${meta.id}.protrider"
     """
     python -c "import pandas as pd; pd.read_parquet('${matrix}').reset_index().to_csv('intensities.tsv', sep='\\t', index=False)"
-    # the last value of a repeated YAML key wins: pin input, output and threads after the user's config
+    # the last value of a repeated YAML key wins: pin input, output and the full report (every tested protein) after the user's config
     cat ${config} > run_config.yml
-    printf '\\ninput_intensities: intensities.tsv\\nindex_col: "gene"\\nout_dir: ${prefix}\\n' >> run_config.yml
+    printf '\\ninput_intensities: intensities.tsv\\nindex_col: "gene"\\nout_dir: ${prefix}\\nreport_all: True\\n' >> run_config.yml
     export OMP_NUM_THREADS=${task.cpus} MKL_NUM_THREADS=${task.cpus}
     # writable caches for numba (UMAP in PROTRIDER's sample-similarity step) and matplotlib, whatever the container's user
     export NUMBA_CACHE_DIR=\$PWD/.numba_cache MPLCONFIGDIR=\$PWD/.mplconfig

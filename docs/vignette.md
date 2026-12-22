@@ -58,13 +58,13 @@ Optional steps run only when their input is given:
 
 **Outlier calls.** Every caller writes the PROTRIDER summary columns: `sampleID`, `proteinID`, `PROTEIN_LOG2FC`, `PROTEIN_ZSCORE`, `PROTEIN_PVALUE`, `PROTEIN_PADJ`, `PROTEIN_outlier`. Complexes, ORA and GSEA can read any of them.
 
-| caller | genes tested | calls per sample | note |
+| caller | genes tested | calls per sample, median (quartiles; samples without a call) | note |
 |---|---|---|---|
 | PROTRIDER (default settings) | *added after the full-settings run* | | the reference caller |
-| limma, each sample against the rest (`--limma_outliers`) | 7,097 | 16.9 | the method of our proteomics paper, TMT mix as covariate |
-| MixFit (`--mixfit`) | 7,097 | 30.3 | mix-aware, no autoencoder. Without bridge channels it can only use the other samples of the mix: z of two samples of one mix correlate at -0.10 (full zero-sum: -0.18) |
+| limma, each sample against the rest (`--limma_outliers`) | 7,097 | 4 (2-11; 19 of 146) | the method of our proteomics paper, TMT mix as covariate |
+| MixFit (`--mixfit`) | 7,097 | 0 (0-1; 75 of 146) | made for the complex calls below; its gene-level calls are conservative. One sample is alone in its mix and is not testable. Without bridge channels it can only use the other samples of the mix: z of two samples of one mix correlate at -0.10 (full zero-sum: -0.18) |
 
-The MultiQC report shows calls per sample for each caller (section "Outlier calls per sample").
+Read medians, not means: a few samples carry many calls. The MultiQC report shows calls per sample for each caller (section "Outlier calls per sample").
 
 **PROTRIDER calls** (`paper.protrider_calls.csv`):
 

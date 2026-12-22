@@ -37,6 +37,9 @@ class ScaledTFit:
 
 
 def _finite_z(values: Iterable[float]) -> tuple[np.ndarray, int]:
+    if isinstance(values, np.ndarray) and values.dtype.kind == "f":
+        ok = np.isfinite(values)
+        return values[ok].astype(float), int((~ok).sum())
     excluded = 0
     kept: list[float] = []
     for v in values:
@@ -74,15 +77,18 @@ def fit_scaled_t_null(
     best_obj = math.inf
     best_df = 10.0
     best_scale = 1.0
+    z2 = z * z
     for df in df_grid:
         if df < 2:
             continue
+        const = len(z) * float(stats.t.logpdf(0.0, df=df))
 
-        def nll(log_scale: float, _df: int = df) -> float:
+        def nll(log_scale: float, _df: int = df, _const: float = const) -> float:
             s = math.exp(log_scale)
             if s <= 0 or not math.isfinite(s):
                 return math.inf
-            return float(-np.sum(stats.t.logpdf(z / s, df=_df) - math.log(s)))
+            # the t log-density written out: scipy's logpdf gives the same value about ten times slower
+            return float((_df + 1) / 2 * np.log1p(z2 / (s * s * _df)).sum() + len(z) * log_scale - _const)
 
         try:
             opt = optimize.minimize_scalar(

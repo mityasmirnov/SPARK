@@ -77,3 +77,18 @@ def test_left_tail_p_more_extreme_for_deeper_negative_z():
     p_strong = scaled_t_pvalue(-4.0, fit, tail="left")
     assert p_mild is not None and p_strong is not None
     assert p_strong < p_mild
+
+
+def test_fit_equals_the_scipy_likelihood():
+    """The fit uses the t log-density written out; same optimum as with scipy's logpdf, both tails, with non-finite values counted."""
+    import math
+    import numpy as np
+    from scipy import optimize, stats
+    from sparkprot.complexes.scaled_t_null import fit_scaled_t_null
+    z = np.r_[stats.t.rvs(4, scale=1.3, size=3000, random_state=0), np.nan, np.inf]
+    for tail, x in (("left", z[np.isfinite(z) & (z < 0)]), ("right", z[np.isfinite(z) & (z > 0)])):
+        best = min(((o.fun, d, math.exp(o.x)) for d in range(2, 31)
+                    for o in [optimize.minimize_scalar(lambda a, d=d: -np.sum(stats.t.logpdf(x / math.exp(a), df=d) - a), bounds=(-3, 3), method="bounded")]))
+        f = fit_scaled_t_null(z, tail=tail)
+        assert f.df == best[1] and abs(f.scale - best[2]) < 1e-6 and f.n_null == len(x) and f.n_excluded_non_finite == 2
+    assert fit_scaled_t_null([None, "x", -1.0] + [-0.5] * 30).n_excluded_non_finite == 2      # lists with missing values still work

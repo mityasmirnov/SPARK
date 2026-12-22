@@ -18,7 +18,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 - [Absolute units](#absolute-units): molar ppm (iBAQ)
 - [PROTRIDER](#protrider): protein outlier calls
 - [limma outliers](#limma-outliers): each sample against the rest (optional)
-- [MixFit](#mixfit): second outlier caller (optional)
+- [MixFit](#mixfit): mix-aware z, the input of the complex calls (optional)
 - [Complexes and mitotyping](#complexes-and-mitotyping): complex scores and mitotypes (optional)
 - [Gene-set enrichment](#gene-set-enrichment): ORA and GSEA per sample (optional)
 - [Differential expression](#differential-expression): limma per contrast (optional)
@@ -44,7 +44,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 
 ### Proteome QC
 
-- `<outdir>/sparkprot/<search_id>.proteome_qc.tsv`: one row per sample: proteins quantified, missing share among the genes quantified in at least half of the samples, median log2 intensity and its shift from the mix median, whole-mix shift against the cohort, Spearman correlation with the other samples of the mix, with the cohort and with the mix's bridge channel, outlier calls and strong outliers (|z| > 4) of the caller, chrY score and the sex it predicts; one `flag_*` column per check, `qc_status` (pass / warn / fail) and `qc_reasons`.
+- `<outdir>/sparkprot/<search_id>.proteome_qc.tsv`: one row per sample: proteins quantified, missing share among the genes quantified in at least half of the samples, median log2 intensity and its shift from the mix median, whole-mix shift against the cohort, Spearman correlation with the other samples of the mix, with the cohort and with the mix's bridge channel, outlier calls and strong outliers (|z| > 4) of the caller, chrY score and the sex it predicts (relative to the male level, which is taken from the mixes with a recorded male when the sheet has sexes; without any recorded male it is not predicted; in label-free data a sample without chrY proteins counts as female when the males of its batch have them); one `flag_*` column per check, `qc_status` (pass / warn / fail) and `qc_reasons`.
   Fail: proteins or mix correlation below median - 5 MAD, predicted sex differs from the recorded `sex`, identity mismatch (optional identity table). Warn: missing share above median + 5 MAD, shift from the mix median > 1 log2, whole-mix shift > 3 log2, low bridge correlation, low MaxQuant identification rate of the mix (optional summary.txt), outlier burden > max(30, median + 5 MAD), ambiguous sex or identity. Samples are labelled, never removed; complex calls are withheld for failed samples.
 - `<search_id>.proteome_qc_failed.txt`, `<search_id>.proteome_qc.json` (counts per check, recorded vs predicted sex), and a MultiQC table.
 
@@ -54,7 +54,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 
 ### Imputation (optional)
 
-With `--impute <method>`: `<outdir>/sparkprot/<search_id>.imputed.parquet`, the PROTRIDER input after imputation (genes detected in at least 30 % of samples). Off by default.
+With `--impute <method>`: `<outdir>/sparkprot/<search_id>.imputed.parquet`, the PROTRIDER input after imputation (genes detected in at least 30 % of samples). Imputed cells only help the fit: a protein without a measured value in a sample gets no z and no call there. Off by default.
 
 ### Coverage
 
@@ -65,7 +65,7 @@ With `--impute <method>`: `<outdir>/sparkprot/<search_id>.imputed.parquet`, the 
 ### Absolute units
 
 - `<search_id>.ppm.parquet`: molar ppm, genes x samples: 1e6 x (intensity / iBAQ peptides) / sum over genes.
-- `<search_id>.copies.parquet`: copies per cell, genes x samples, by the histone proteomic ruler (histone mass = DNA mass of a diploid cell); the histone signal sums the protein groups led by the 87 core histone genes in `assets/core_histone_genes.tsv`.
+- `<search_id>.copies.parquet`: copies per cell, genes x samples, by the histone proteomic ruler (histone mass = DNA mass of a diploid cell); each protein group counts with its own molecular weight; the histone signal sums the protein groups led by the 87 core histone genes in `assets/core_histone_genes.tsv`.
 - `<search_id>.ppm_common.parquet`, `<search_id>.copies_common.parquet`: the same on one common scale for all runs: each run divided by 2^(its median log2 ratio to each protein's cohort median) over a fixed reference set (proteins detected in at least 90 % of runs, OXPHOS and ribosome genes in `assets/common_scale_exclude.tsv` left out so a broad defect does not move its own run). Removes per-run denominators (histone sum, iBAQ total) and keeps the cohort level.
 
 ### PROTRIDER
@@ -88,10 +88,10 @@ With `--impute <method>`: `<outdir>/sparkprot/<search_id>.imputed.parquet`, the 
 
 Written when `--complex_membership` is given. Scores are built from MixFit z by default (`--complex_caller mixfit`; MixFit then runs automatically) or from PROTRIDER z (`--complex_caller protrider`).
 
-- `<outdir>/sparkprot/<search_id>.complex_calls.tsv`: calibrated complex calls, one row per (sample, complex) scored (at least 2 quantified members and at least half of the annotated): mean member z, `complex_z` (standardised per complex across samples; negative = loss), `complex_z_adj` (plex median, sample median and MAD removed), `complex_z_null` (leave-one-sample-out score the null is applied to), `complex_p` (scaled-t tails by member-count stratum), `complex_padj` (BH within the sample), `complex_call` (padj < 0.1 and |complex_z| >= 2), `complex_call_withheld`, `complex_single_member_driven` (the other members' mean is above half of the complex mean), `complex_n_down`, and `call` = `complex_call_rule`, the default: standardised mean z <= -3, at least 3 members, at least one and at least 30 % of members at z <= -2, not single-member driven, not withheld.
+- `<outdir>/sparkprot/<search_id>.complex_calls.tsv`: calibrated complex calls, one row per (sample, complex) scored (at least 2 quantified members and at least half of the annotated): mean member z, `complex_z` (standardised per complex across samples; negative = loss), `complex_z_adj` (plex median, sample median and MAD removed), `complex_z_null` (leave-one-sample-out score the null is applied to), `complex_p` (scaled-t tails by member-count stratum), `complex_padj` (BH within the sample), `complex_call` (padj < 0.1 and |complex_z| >= 2), `complex_call_withheld`, `complex_single_member_driven` (without its most extreme member the mean z falls below half of the complex mean), `complex_n_down`, and `call` = `complex_call_rule`, the default: standardised mean z <= -3, at least 3 members, at least one and at least 30 % of members at z <= -2, not single-member driven, not withheld. `complex_z` is standardised with the sample itself, so it cannot exceed (n - 1) / sqrt(n): with 10 or fewer samples, or when about one sample in ten shares a defect, the default rule cannot call it. The QC file then carries a warning; use `complex_call`.
 - `<outdir>/sparkprot/<search_id>.complex_calls_qc.json`: samples, complexes, share of cells at p < 0.05, calls, the fitted tails.
 - `<outdir>/sparkprot/<search_id>.mitotype_scores.tsv` (with `--gene_to_pathway`): per sample and pathway (at least 3 quantified genes, coverage at least 0.3): mean z, `score_abs` and `score_rel` (centred within the sample; robust z against the cohort, high = loss) and their ranks within the sample.
-- `<outdir>/sparkprot/<search_id>.complexes.parquet`: one row per (sample, complex or mito group, score type): member-based complex scores (abundance, co-complex log-ratio, Complexome-style), their null-based p values and the mitotype roll-ups (pathway, L1 / L2 levels).
+- `<outdir>/sparkprot/<search_id>.complexes.parquet`: one row per (sample, complex or mito group, score type): member-based complex scores (abundance, co-complex log-ratio, Complexome-style), their null-based p values and the mitotype roll-ups (pathway, L1 / L2 levels). `pqr_outlier` and `complexome_outlier` are true as soon as one pair or member passes its threshold, so by chance alone they are far more often true for large complexes (a ribosome in most samples); use `complex_calls.tsv` for calls.
 - `<outdir>/sparkprot/<search_id>.complexes_members.parquet`: the member proteins behind each complex score.
 - `<outdir>/sparkprot/<search_id>.mitotypes.tsv`: per-sample pathway mitotypes as their own table (also contained in the complexes parquet).
 
@@ -122,8 +122,8 @@ Written when `--limma_outliers` is given.
 
 Written when `--mixfit` is given.
 
-- `<outdir>/sparkprot/<search_id>.mixfit_summary.csv`: one row per (sample, gene) with a z: `sampleID`, `proteinID`, `PROTEIN_LOG2FC` (residual log2 after the gene mean and the mix effect), `PROTEIN_ZSCORE`, `PROTEIN_PVALUE`, `PROTEIN_PADJ` (BH within the sample), `PROTEIN_outlier`. Same columns as PROTRIDER's summary, so complexes, ORA and GSEA can read it.
-- `<outdir>/sparkprot/<search_id>.mixfit_qc.json`: genes, samples, bridges, mixes, the within-mix correlation of z (MixFit and the plain members mean, with the zero-sum expectation -1/(n-1)), the fitted t null (df, scale) and the number of outliers.
+- `<outdir>/sparkprot/<search_id>.mixfit_summary.csv`: one row per (sample, gene) with a z: `sampleID`, `proteinID`, `PROTEIN_LOG2FC` (residual log2 after the gene mean and the mix effect), `PROTEIN_ZSCORE`, `PROTEIN_ZSCORE_CAPPED` (the same with values beyond 6 cut before the components are removed; the complex calls use it, so that one extreme member cannot carry a complex), `PROTEIN_PVALUE`, `PROTEIN_PADJ` (BH within the sample), `PROTEIN_outlier`. Same columns as PROTRIDER's summary, so complexes, ORA and GSEA can read it.
+- `<outdir>/sparkprot/<search_id>.mixfit_qc.json`: genes, samples, bridges, mixes, the within-mix correlation of z (MixFit and the plain members mean, with the zero-sum expectation -1/(n-1)), the fitted t null (df, scale), the number of outliers and their median per sample, and `samples_not_testable` (alone in a mix without a bridge).
 
 ### Differential expression
 

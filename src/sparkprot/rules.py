@@ -64,6 +64,9 @@ def assignment(groups: pd.DataFrame, rule: str = DEFAULT_RULE) -> pd.DataFrame:
 def weights(groups: pd.DataFrame, rule: str = DEFAULT_RULE):
     """Sparse genes x groups weight matrix W (columns in groups' order) and the gene index."""
     a = assignment(groups, rule)
+    if a.empty:
+        raise ValueError("no protein group could be assigned to a gene: the gene is read from GENCODE FASTA headers (ENSP|ENST|ENSG|...); "
+                         "a search against a UniProt FASTA is not supported for TMT input yet")
     genes, gi = np.unique(a.gene.to_numpy(), return_inverse=True)
     pos = pd.Series(np.arange(len(groups)), index=groups.group_id.to_numpy())
     W = sp.csr_matrix((a.weight.to_numpy(), (gi, pos.loc[a.group_id].to_numpy())), shape=(len(genes), len(groups)))

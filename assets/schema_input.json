@@ -166,7 +166,6 @@
             "sample_id",
             "search_id",
             "search",
-            "run_label",
             "channel"
         ]
     },

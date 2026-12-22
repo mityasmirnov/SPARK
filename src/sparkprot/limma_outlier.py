@@ -8,11 +8,16 @@ two-sided moderated t; Benjamini-Yekutieli over rows per sample; z = coefficient
 """
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pandas as pd
 from scipy import special, stats
 
 from .fdr import adjust
+from .schema import label
+
+MIN_COMPLETE = 100   # proteins measured in every sample, needed for the size factors of the paper
 
 
 def trigamma_inverse(x):
@@ -73,13 +78,18 @@ def limma_one_vs_rest(L, batch):
     return coef, P, A, coef / row_sd[:, None]
 
 
-def prepare(M: pd.DataFrame, max_missing: float = 0.3) -> np.ndarray:
+def prepare(M: pd.DataFrame, max_missing: float = 0.3) -> tuple[pd.Index, np.ndarray, int]:
+    """Genes, log2 values after the size factors, and the number of proteins the size factors come from."""
     X = M.where(M > 0)
     X = X[X.isna().mean(axis=1) <= max_missing]
     L = np.log2(X.to_numpy(dtype=float))
     comp = ~np.isnan(L).any(axis=1)
-    L = L - np.median(L[comp] - L[comp].mean(axis=1, keepdims=True), axis=0, keepdims=True)  # size factors on the log scale
-    return X.index, L
+    if comp.sum() < MIN_COMPLETE:                        # e.g. one blank channel: every kept protein, over the samples that have it
+        comp[:] = True
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # a sample without any value stays missing
+        L = L - np.nanmedian(L[comp] - np.nanmean(L[comp], axis=1, keepdims=True), axis=0, keepdims=True)  # size factors on the log scale
+    return X.index, L, int(comp.sum())
 
 
 def call(M: pd.DataFrame, sheet: pd.DataFrame, covariate: str | None = "mix", max_missing: float = 0.3, padj_cutoff: float = 0.1):
@@ -87,13 +97,19 @@ def call(M: pd.DataFrame, sheet: pd.DataFrame, covariate: str | None = "mix", ma
     s = sheet.set_index("sample_id")
     keep = ~s.get("is_bridge", pd.Series(False, index=s.index)).astype(bool) & ~s.get("exclude", pd.Series(False, index=s.index)).astype(bool)
     cols = [c for c in M.columns if c in s.index and keep.get(c, False)]
-    genes, L = prepare(M[cols].astype(float), max_missing)
-    batch = pd.factorize(s.loc[cols, covariate].astype(str))[0] if covariate else np.zeros(len(cols), dtype=int)
+    genes, L, n_sf = prepare(M[cols].astype(float), max_missing)
+    lab = label(sheet, covariate, cols) if covariate else pd.Series(dtype=object)
+    if not lab.notna().any():
+        covariate = None
+    batch = pd.factorize(lab)[0] if covariate else np.zeros(len(cols), dtype=int)
+    alone = batch < 0; batch[alone] = batch.max() + 1 + np.arange(alone.sum())       # no label: a batch of its own, not testable
     coef, P, A, Z = limma_one_vs_rest(L, batch)
     t = pd.DataFrame({"sampleID": np.repeat(cols, len(genes)), "proteinID": np.tile(np.asarray(genes), len(cols)),
                       "PROTEIN_LOG2FC": coef.T.ravel(), "PROTEIN_ZSCORE": Z.T.ravel(), "PROTEIN_PVALUE": P.T.ravel(), "PROTEIN_PADJ": A.T.ravel()})
     t = t[t.PROTEIN_PVALUE.notna()].reset_index(drop=True)
     t["PROTEIN_outlier"] = t.PROTEIN_PADJ < padj_cutoff
-    qc = {"samples": len(cols), "genes_tested": int(len(genes)), "covariate": covariate or "none",
-          "calls": int(t.PROTEIN_outlier.sum()), "calls_per_sample": round(float(t.PROTEIN_outlier.sum()) / max(len(cols), 1), 2)}
+    qc = {"samples": len(cols), "genes_tested": int(len(genes)), "covariate": covariate or "none", "samples_without_label": int(alone.sum()),
+          "proteins_for_size_factors": n_sf,
+          "calls": int(t.PROTEIN_outlier.sum()), "calls_per_sample": round(float(t.PROTEIN_outlier.sum()) / max(len(cols), 1), 2),
+          "calls_per_sample_median": float(t.groupby("sampleID").PROTEIN_outlier.sum().median()) if len(t) else 0.0}
     return t, qc

@@ -8,6 +8,8 @@ MixFit estimates u from two independent sources and combines them by BLUP:
 Variance components per gene from moments across mixes: s_u^2 = cov(members, anchor), sigma^2 = pooled robust within-mix variance,
 tau^2 = var(anchor) - s_u^2. Mixes without a bridge use members only; with no bridge in the cohort, s_u^2 = var(mix medians) - 1.57 sigma^2 / n. z = residual / robust sd.
 p-values: two-sided, from a Student t fitted (location 0) to all z of the run; BH within each sample.
+A mix with fewer than 5 bridged mixes in the cohort uses its members only (the shared variance cannot be estimated from a few pairs). A sample alone in its
+mix is corrected with the bridge, or gets no z when there is none. Outlier p-values are conservative: the pooled null has heavy tails.
 Optional cross-fitted PCA (k > 0) removes shared low-rank structure; whole mixes form the folds, so a sample's own mix never fits its components.
 """
 from __future__ import annotations
@@ -22,7 +24,8 @@ from .fdr import adjust
 
 MED_VAR = 1.57  # variance of a median of normal values relative to the mean's
 MAD_CLIP = 4.0
-MIN_SAMPLES = 3
+MIN_SAMPLES = 3      # a mix enters the variance estimates with at least this many scored samples
+MIN_BRIDGED = 5      # bridged mixes needed to estimate the shared mix variance from member-bridge pairs
 MODES = ("none", "members", "members_loo", "bridge", "blup", "blup_loo")
 
 
@@ -78,8 +81,9 @@ def _components(R, Bm, groups):
         # no bridge pairs for the gene (cohort without bridges): s_u^2 from the members alone, var(mix medians) - 1.57 sigma^2 / n
         n = np.array([len(i) for i in groups])
         su2_m = np.maximum(np.nanvar(m, axis=1) - MED_VAR * sigma2 * np.mean(1 / n), 0)
-    su2 = np.where(np.isnan(su2), su2_m, su2)
-    tau2 = np.where(np.isnan(vb), 1.0, np.maximum(vb - su2, 0.05 * vb + 1e-6))
+    few = both.sum(axis=1) < MIN_BRIDGED
+    su2 = np.where(few | np.isnan(su2), su2_m, su2)
+    tau2 = np.where(few | np.isnan(vb), 1e6, np.maximum(vb - su2, 0.05 * vb + 1e-6))      # 1e6: the bridge gets no weight
     return sigma2, su2, tau2
 
 
@@ -89,17 +93,23 @@ def fit(L, mix, bridge, mode="blup_loo", alpha=1.0):
     per = np.where(~bridge)[0]
     mu = np.nanmedian(L[:, per], axis=1)
     R = L[:, per] - mu[:, None]
-    mixes = [m for m in pd.unique(mix[per]) if (mix[per] == m).sum() >= MIN_SAMPLES]
+    size = {m: int((mix[per] == m).sum()) for m in pd.unique(mix[per])}
+    mixes = [m for m in size if size[m] >= MIN_SAMPLES] + [m for m in size if size[m] < MIN_SAMPLES]      # the variance estimates use the first ones
     groups = [np.where(mix[per] == m)[0] for m in mixes]
+    big = sum(len(i) >= MIN_SAMPLES for i in groups)
     bidx = [np.where(bridge & (mix == m))[0] for m in mixes]
     bm = np.column_stack([np.nanmean(L[:, i], axis=1) if len(i) else np.full(L.shape[0], np.nan) for i in bidx]) if groups else np.empty((L.shape[0], 0))
     if bm.size and not np.isnan(bm).all():
-        bm = bm - np.nanmedian(bm, axis=1, keepdims=True)
+        bm = bm - np.nanmedian(bm[:, :big] if big and not np.isnan(bm[:, :big]).all() else bm, axis=1, keepdims=True)
     kb = np.array([len(i) for i in bidx])
     U = np.zeros_like(R)
     if groups:
-        sigma2, su2, tau2 = components(R, bm, groups)
+        use = slice(0, big) if big else slice(None)
+        sigma2, su2, tau2 = components(R, bm[:, use], groups[use])
         for g, idx in enumerate(groups):
+            if len(idx) == 1 and mode != "none":       # nobody to compare with: the bridge alone, or not testable
+                U[:, idx[0]] = alpha * np.nan_to_num(su2 / np.maximum(su2 + tau2 / kb[g], 1e-9) * bm[:, g]) if kb[g] else np.nan
+                continue
             b = bm[:, g]
             full = np.nanmedian(R[:, idx], axis=1)
             for j in idx:
@@ -128,13 +138,15 @@ def fit(L, mix, bridge, mode="blup_loo", alpha=1.0):
 
 
 def crossfit_pca(Z, mix, k=100, folds=10, seed=0):
-    """Residual of each sample from the top-k components learned on the other mixes' samples; rescaled per gene by robust sd. Missing cells stay missing."""
+    """Residual of each sample from the top-k components learned on the other mixes' samples; rescaled per gene by robust sd. Missing cells stay missing.
+    The components are learned from and projected on z capped at +-6, so that no single value steers them. Returns (z, capped z): the residual of the value as
+    it is, for calls, and of the capped value, for complex scores, where one extreme member must not carry the complex."""
     X = np.nan_to_num(np.clip(Z, -6, 6)).T
     X = X - X.mean(axis=0)
     um = pd.unique(mix)
     folds = min(folds, len(um))
     if folds < 2 or k <= 0:
-        return Z
+        return Z, Z
     rng = np.random.default_rng(seed)
     fold = {m: i % folds for i, m in enumerate(rng.permutation(um))}
     f = np.array([fold[m] for m in mix])
@@ -145,8 +157,9 @@ def crossfit_pca(Z, mix, k=100, folds=10, seed=0):
         V = Vt[:min(k, len(Vt) - 1)].T
         out[te] = X[te] - (X[te] @ V) @ V.T
     s = 1.4826 * np.median(np.abs(out - np.median(out, axis=0)), axis=0)
-    res = (out / np.maximum(s, 1e-6)).T
-    return np.where(np.isnan(Z), np.nan, res)
+    capped = (out / np.maximum(s, 1e-6)).T
+    excess = Z - np.clip(Z, -6, 6)                       # what the cap took away, on the same scale
+    return np.where(np.isnan(Z), np.nan, capped + excess / np.maximum(s, 1e-6)[:, None]), np.where(np.isnan(Z), np.nan, capped)
 
 
 def within_mix_correlation(Z, mix):
@@ -166,7 +179,7 @@ def call(M: pd.DataFrame, sheet: pd.DataFrame, mode="blup_loo", k=100, padj_cuto
     L, mix, bridge, cols, genes = prepare(M, sheet, min_detected)
     Z, E = fit(L, mix, bridge, mode)
     pm = mix[~bridge]
-    Zf = crossfit_pca(Z, pm, k) if k else Z
+    Zf, Zc = crossfit_pca(Z, pm, k) if k else (Z, Z)
     samples = [c for c, b in zip(cols, bridge) if not b]
     # z tails are heavier than normal (the mix-effect estimate error is shared within a mix): p from a Student t fitted to the pooled z (loc 0)
     zz = Zf[~np.isnan(Zf)]
@@ -175,11 +188,13 @@ def call(M: pd.DataFrame, sheet: pd.DataFrame, mode="blup_loo", k=100, padj_cuto
     P = 2 * student_t.sf(np.abs(Zf) / scale, df)
     Q = np.column_stack([adjust(P[:, j]) for j in range(P.shape[1])]) if P.size else P
     t = pd.DataFrame({"sampleID": np.repeat(samples, len(genes)), "proteinID": np.tile(genes, len(samples)),
-                      "PROTEIN_LOG2FC": E.T.ravel(), "PROTEIN_ZSCORE": Zf.T.ravel(), "PROTEIN_PVALUE": P.T.ravel(), "PROTEIN_PADJ": Q.T.ravel()})
+                      "PROTEIN_LOG2FC": E.T.ravel(), "PROTEIN_ZSCORE": Zf.T.ravel(), "PROTEIN_ZSCORE_CAPPED": Zc.T.ravel(), "PROTEIN_PVALUE": P.T.ravel(), "PROTEIN_PADJ": Q.T.ravel()})
     t = t[t.PROTEIN_ZSCORE.notna()].reset_index(drop=True)
     t["PROTEIN_outlier"] = t.PROTEIN_PADJ < padj_cutoff
     w0, ex = within_mix_correlation(fit(L, mix, bridge, "members")[0], pm)
     w1, _ = within_mix_correlation(Zf, pm)
+    n = t.groupby("sampleID").PROTEIN_outlier.sum()
     qc = {"mode": mode, "pca_k": k, "genes": int(len(genes)), "samples": len(samples), "bridges": int(bridge.sum()), "mixes": int(len(pd.unique(pm))),
-          "within_mix_r_members_mean": round(w0, 3), "within_mix_r_mixfit": round(w1, 3), "zero_sum_expectation": round(ex, 3), "null_t_df": round(float(df), 2), "null_t_scale": round(float(scale), 3), "outliers": int(t.PROTEIN_outlier.sum())}
+          "within_mix_r_members_mean": round(w0, 3), "within_mix_r_mixfit": round(w1, 3), "zero_sum_expectation": round(ex, 3), "null_t_df": round(float(df), 2), "null_t_scale": round(float(scale), 3), "outliers": int(t.PROTEIN_outlier.sum()),
+          "calls_per_sample_median": float(n.median()) if len(n) else 0.0, "samples_not_testable": int(len(samples) - len(n))}
     return t, qc

@@ -1,0 +1,97 @@
+{
+    "all options, one cohort (--merge_searches) - stub": {
+        "content": [
+            [
+                "FGSEA_PRERANKED (cohort)",
+                "LIMMA_DE (cohort)",
+                "MULTIQC (spark)",
+                "PROTRIDER_FIT (cohort)",
+                "PROTRIDER_FIT_PEPTIDES (cohort)",
+                "SPARKPROT_ABSQ (s1)",
+                "SPARKPROT_ABSQ (s2)",
+                "SPARKPROT_BATCH (cohort)",
+                "SPARKPROT_BATCH_PEPTIDES (cohort)",
+                "SPARKPROT_CALLFLAGS (cohort)",
+                "SPARKPROT_COMPLEXCALLS (cohort)",
+                "SPARKPROT_COMPLEXES (cohort)",
+                "SPARKPROT_COVERAGE (cohort)",
+                "SPARKPROT_DETECTION (cohort)",
+                "SPARKPROT_IMPUTE (cohort)",
+                "SPARKPROT_LIMMAOUTLIER (cohort)",
+                "SPARKPROT_MATRIX (s1)",
+                "SPARKPROT_MATRIX (s2)",
+                "SPARKPROT_MERGE (cohort)",
+                "SPARKPROT_MIXFIT (cohort)",
+                "SPARKPROT_MNAR (cohort)",
+                "SPARKPROT_ORA (cohort)",
+                "SPARKPROT_PEPTIDECALLS (cohort)",
+                "SPARKPROT_PEPTIDES (s1)",
+                "SPARKPROT_PEPTIDES (s2)",
+                "SPARKPROT_QC (cohort)",
+                "SPARKPROT_READ (s1)",
+                "SPARKPROT_READ (s2)",
+                "SPARKPROT_RUNSUMMARY (cohort)",
+                "SPARKPROT_TABLES (cohort)"
+            ]
+        ],
+        "timestamp": "2026-12-22T16:11:37.669873564",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    },
+    "two searches, each on its own - stub": {
+        "content": [
+            [
+                "FGSEA_PRERANKED (s1)",
+                "FGSEA_PRERANKED (s2)",
+                "MULTIQC (spark)",
+                "PROTRIDER_FIT (s1)",
+                "PROTRIDER_FIT (s2)",
+                "PROTRIDER_FIT_PEPTIDES (s1)",
+                "PROTRIDER_FIT_PEPTIDES (s2)",
+                "SPARKPROT_ABSQ (s1)",
+                "SPARKPROT_ABSQ (s2)",
+                "SPARKPROT_BATCH (s1)",
+                "SPARKPROT_BATCH (s2)",
+                "SPARKPROT_BATCH_PEPTIDES (s1)",
+                "SPARKPROT_BATCH_PEPTIDES (s2)",
+                "SPARKPROT_CALLFLAGS (s1)",
+                "SPARKPROT_CALLFLAGS (s2)",
+                "SPARKPROT_COMPLEXCALLS (s1)",
+                "SPARKPROT_COMPLEXCALLS (s2)",
+                "SPARKPROT_COMPLEXES (s1)",
+                "SPARKPROT_COMPLEXES (s2)",
+                "SPARKPROT_COVERAGE (s1)",
+                "SPARKPROT_COVERAGE (s2)",
+                "SPARKPROT_DETECTION (s1)",
+                "SPARKPROT_DETECTION (s2)",
+                "SPARKPROT_MATRIX (s1)",
+                "SPARKPROT_MATRIX (s2)",
+                "SPARKPROT_MIXFIT (s1)",
+                "SPARKPROT_MIXFIT (s2)",
+                "SPARKPROT_MNAR (s1)",
+                "SPARKPROT_MNAR (s2)",
+                "SPARKPROT_ORA (s1)",
+                "SPARKPROT_ORA (s2)",
+                "SPARKPROT_PEPTIDECALLS (s1)",
+                "SPARKPROT_PEPTIDECALLS (s2)",
+                "SPARKPROT_PEPTIDES (s1)",
+                "SPARKPROT_PEPTIDES (s2)",
+                "SPARKPROT_QC (s1)",
+                "SPARKPROT_QC (s2)",
+                "SPARKPROT_READ (s1)",
+                "SPARKPROT_READ (s2)",
+                "SPARKPROT_RUNSUMMARY (s1)",
+                "SPARKPROT_RUNSUMMARY (s2)",
+                "SPARKPROT_TABLES (s1)",
+                "SPARKPROT_TABLES (s2)"
+            ]
+        ],
+        "timestamp": "2026-12-22T16:17:07.211619173",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}
